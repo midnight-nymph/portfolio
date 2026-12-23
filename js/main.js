@@ -11,9 +11,6 @@ import { createSkyTex, createLiveScreens } from './textures.js';
 import { buildTechHalf } from './room-tech.js';
 import { buildWritingHalf } from './room-writing.js';
 
-// -----------------------------------------
-// 1. UI, Music, Modals & Navigation
-// -----------------------------------------
 const body = document.body;
 const progressFill = document.getElementById('progress-fill');
 const themeToggle = document.getElementById('theme-toggle');
@@ -88,9 +85,6 @@ document.querySelectorAll('[data-scroll]').forEach((btn) => {
   });
 });
 
-// -----------------------------------------
-// 2. Renderer, Scene, Camera & Bloom Composer
-// -----------------------------------------
 const container = document.getElementById('scene-container');
 let renderer;
 try {
@@ -115,7 +109,7 @@ const darkBg = new THREE.Color('#070912');
 scene.background = lightBg.clone();
 
 const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 55);
-camera.position.set(6.8, 4.6, 7.2);
+camera.position.set(0.3, 4.9, 10.2);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enabled = false;
@@ -123,7 +117,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
 controls.minDistance = 3.2;
-controls.maxDistance = 13.5;
+controls.maxDistance = 14.5;
 controls.minAzimuthAngle = -0.35;
 controls.maxAzimuthAngle = Math.PI / 2 - 0.1;
 controls.minPolarAngle = 0.32;
@@ -149,7 +143,7 @@ try {
 }
 
 const currentCamPos = camera.position.clone();
-const currentLookAt = new THREE.Vector3(0.0, 0.9, -0.4);
+const currentLookAt = new THREE.Vector3(-0.35, 0.72, -0.35);
 let targetParallax = { x: 0, y: 0 };
 
 function setFreeExplore(enabled) {
@@ -173,13 +167,10 @@ themeToggle.addEventListener('click', () => {
   themeToggle.textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
 });
 
-// -----------------------------------------
-// 3. Shared Lighting, Materials & Room Assembly
-// -----------------------------------------
-const hemiLight = new THREE.HemisphereLight('#ffffff', '#cbb89d', 1.35);
+const hemiLight = new THREE.HemisphereLight('#ffffff', '#cbb89d', 1.4);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight('#fff6e8', 1.75);
+const sunLight = new THREE.DirectionalLight('#fff6e8', 1.8);
 sunLight.position.set(5.5, 7.5, 5.0);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(1024, 1024);
@@ -209,7 +200,7 @@ function registerInteractive(obj, sectionKey, customTitle = null, customExtra = 
 }
 
 const ledMaterials = [];
-function makeLedMat(hex, dayInt = 0.45, nightInt = 2.1) {
+function makeLedMat(hex, dayInt = 0.65, nightInt = 2.15) {
   const m = new THREE.MeshStandardMaterial({
     color: hex,
     emissive: hex,
@@ -222,10 +213,10 @@ function makeLedMat(hex, dayInt = 0.45, nightInt = 2.1) {
   return m;
 }
 
-const cyanLedMat = makeLedMat('#38e0ff', 0.45, 2.2);
-const violetLedMat = makeLedMat('#b57bff', 0.45, 2.1);
-const warmLedMat = makeLedMat('#ffba75', 0.35, 1.6);
-const steelMat = makeMat('#151a22', 0.45, 0.55);
+const cyanLedMat = makeLedMat('#38e0ff', 0.65, 2.2);
+const violetLedMat = makeLedMat('#b57bff', 0.65, 2.1);
+const warmLedMat = makeLedMat('#ffba75', 0.45, 1.6);
+const steelMat = makeMat('#242b36', 0.45, 0.55);
 
 const daySkyTex = createSkyTex('day');
 const nightSkyTex = createSkyTex('night');
@@ -250,9 +241,6 @@ const writingHalf = buildWritingHalf({
   daySkyTex
 });
 
-// -----------------------------------------
-// 4. Scroll Story Camera & Pointer Interaction
-// -----------------------------------------
 function computeScrollPose() {
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   const scrollY = Math.min(Math.max(window.scrollY, 0), maxScroll);
@@ -317,12 +305,17 @@ window.addEventListener('pointermove', (e) => {
   document.body.style.cursor = hovered ? 'pointer' : (isFreeExplore ? 'grab' : 'default');
 });
 
-// -----------------------------------------
-// 5. Resize & Render Loop
-// -----------------------------------------
+// Aspect-aware FOV so portrait phones fit the entire room comfortably!
 function onResize() {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.fov = window.innerWidth <= 768 ? 46 : 36;
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = aspect;
+  if (aspect < 1.0) {
+    const desiredHFov = THREE.MathUtils.degToRad(58);
+    const vFovRad = 2 * Math.atan(Math.tan(desiredHFov / 2) / Math.max(aspect, 0.45));
+    camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFovRad), 44, 72);
+  } else {
+    camera.fov = 36;
+  }
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) composer.setSize(window.innerWidth, window.innerHeight);
@@ -335,19 +328,23 @@ let lastScreenDraw = 0;
 renderer.setAnimationLoop((time) => {
   const t = time * 0.001;
 
-  // Light vs Dark Mode transitions
+  // Light Mode (Bright Daytime on BOTH halves + soft neon accents) vs Dark Mode (Neon Night)
   scene.background.lerp(isDark ? darkBg : lightBg, 0.06);
+
+  techHalf.baseTrayMat.color.lerp(new THREE.Color(isDark ? '#141822' : '#cbd3de'), 0.06);
+  techHalf.leftFloorMat.color.lerp(new THREE.Color(isDark ? '#2b3340' : '#d5dee8'), 0.06);
+  techHalf.leftWallMat.color.lerp(new THREE.Color(isDark ? '#222936' : '#e1e7f0'), 0.06);
 
   hemiLight.color.lerp(new THREE.Color(isDark ? '#3a4b78' : '#ffffff'), 0.06);
   hemiLight.groundColor.lerp(new THREE.Color(isDark ? '#0e1120' : '#cbb89d'), 0.06);
-  hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, isDark ? 0.52 : 1.35, 0.06);
+  hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, isDark ? 0.52 : 1.4, 0.06);
 
   sunLight.color.lerp(new THREE.Color(isDark ? '#6699cc' : '#fff6e8'), 0.06);
-  sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, isDark ? 0.48 : 1.75, 0.06);
+  sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, isDark ? 0.48 : 1.8, 0.06);
 
-  techHalf.deskPointLight.intensity = THREE.MathUtils.lerp(techHalf.deskPointLight.intensity, isDark ? 2.2 : 0.3, 0.06);
-  writingHalf.writingWarmLight.intensity = THREE.MathUtils.lerp(writingHalf.writingWarmLight.intensity, isDark ? 2.4 : 0.6, 0.06);
-  techHalf.holoLight.intensity = THREE.MathUtils.lerp(techHalf.holoLight.intensity, isDark ? 1.8 : 0.45, 0.06);
+  techHalf.deskPointLight.intensity = THREE.MathUtils.lerp(techHalf.deskPointLight.intensity, isDark ? 2.2 : 0.55, 0.06);
+  writingHalf.writingWarmLight.intensity = THREE.MathUtils.lerp(writingHalf.writingWarmLight.intensity, isDark ? 2.4 : 0.65, 0.06);
+  techHalf.holoLight.intensity = THREE.MathUtils.lerp(techHalf.holoLight.intensity, isDark ? 1.8 : 0.5, 0.06);
 
   const targetSky = isDark ? nightSkyTex : daySkyTex;
   if (writingHalf.skyMat.map !== targetSky) {
@@ -361,10 +358,9 @@ renderer.setAnimationLoop((time) => {
   });
 
   if (bloomPass) {
-    bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, isDark ? 0.48 : 0.07, 0.06);
+    bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, isDark ? 0.48 : 0.08, 0.06);
   }
 
-  // Camera choreography vs Free Explore
   if (!isFreeExplore) {
     const pose = computeScrollPose();
     currentCamPos.lerp(pose.pos, 0.075);
@@ -380,13 +376,12 @@ renderer.setAnimationLoop((time) => {
     controls.update();
   }
 
-  // Animated screens & room details
   if (time - lastScreenDraw > 70) {
     drawLiveScreens(t);
     lastScreenDraw = time;
   }
 
-  techHalf.holoFigure.position.y = 0.72 + Math.sin(t * 1.8) * 0.025;
+  techHalf.holoFigure.position.y = 0.85 + Math.sin(t * 1.8) * 0.025;
   techHalf.holoHead.rotation.y = Math.sin(t * 0.9) * 0.08;
   techHalf.holoHelpArm.rotation.x = -1.05 + Math.sin(t * 2.4) * 0.08;
   techHalf.holoNode.rotation.y = t * 1.2;
@@ -394,11 +389,11 @@ renderer.setAnimationLoop((time) => {
   techHalf.holoMat.opacity = (isDark ? 0.64 : 0.48) + Math.sin(t * 16) * 0.025;
 
   techHalf.upperBody.rotation.x = -0.15 + Math.sin(t * 2.1) * 0.015;
-  techHalf.headPivot.rotation.x = 0.14 + Math.sin(t * 3.8) * 0.02;
+  techHalf.headPivot.rotation.x = 0.08 + Math.sin(t * 3.8) * 0.02;
   techHalf.rightArmPivot.rotation.y = Math.sin(t * 4.5) * 0.05;
 
   techHalf.serverLeds.forEach((led) => {
-    const blink = Math.sin(t * 4.8 + led.userData.phase) > 0.1 ? (isDark ? 2.2 : 0.8) : 0.15;
+    const blink = Math.sin(t * 4.8 + led.userData.phase) > 0.1 ? (isDark ? 2.2 : 0.9) : 0.15;
     led.material.emissiveIntensity = blink;
   });
 
