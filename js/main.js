@@ -1,0 +1,418 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+import { SECTION_DATA, SECTION_ORDER, getCamTargets } from './data.js';
+import { initMusicControls } from './audio.js';
+import { createSkyTex, createLiveScreens } from './textures.js';
+import { buildTechHalf } from './room-tech.js';
+import { buildWritingHalf } from './room-writing.js';
+
+// -----------------------------------------
+// 1. UI, Music, Modals & Navigation
+// -----------------------------------------
+const body = document.body;
+const progressFill = document.getElementById('progress-fill');
+const themeToggle = document.getElementById('theme-toggle');
+const exploreToggle = document.getElementById('explore-toggle');
+const plainToggle = document.getElementById('plain-toggle');
+const plainView = document.getElementById('plain-view');
+const closePlainBtn = document.getElementById('close-plain-btn');
+const infoModal = document.getElementById('info-modal');
+const modalBadge = document.getElementById('modal-badge');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
+const modalJumpBtn = document.getElementById('modal-jump-btn');
+const closeModalBtn = document.getElementById('close-modal-btn');
+
+initMusicControls(
+  document.getElementById('music-toggle'),
+  document.getElementById('music-volume')
+);
+
+let isDark = false;
+let isFreeExplore = false;
+let activeModalSection = 'about';
+
+function openSectionModal(secKey, customTitle = null, customExtra = '') {
+  const data = SECTION_DATA[secKey] || SECTION_DATA.about;
+  activeModalSection = secKey;
+  modalBadge.textContent = data.badge;
+  modalTitle.textContent = customTitle || data.title;
+  modalBody.innerHTML = customExtra ? `<p><strong>${customExtra}</strong></p>${data.html}` : data.html;
+  infoModal.classList.add('open');
+  closeModalBtn.focus();
+}
+
+function closeModal() {
+  infoModal.classList.remove('open');
+}
+
+closeModalBtn.addEventListener('click', closeModal);
+infoModal.addEventListener('click', (e) => {
+  if (e.target === infoModal) closeModal();
+});
+
+modalJumpBtn.addEventListener('click', () => {
+  closeModal();
+  if (isFreeExplore) setFreeExplore(false);
+  const target = document.getElementById('sec-' + activeModalSection);
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+plainToggle.addEventListener('click', () => {
+  plainView.classList.add('open');
+  body.classList.add('no-scroll');
+});
+
+closePlainBtn.addEventListener('click', () => {
+  plainView.classList.remove('open');
+  if (!isFreeExplore) body.classList.remove('no-scroll');
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (infoModal.classList.contains('open')) closeModal();
+    else if (plainView.classList.contains('open')) closePlainBtn.click();
+  }
+});
+
+document.querySelectorAll('[data-scroll]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (isFreeExplore) setFreeExplore(false);
+    const sec = document.getElementById('sec-' + btn.dataset.scroll);
+    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+// -----------------------------------------
+// 2. Renderer, Scene, Camera & Bloom Composer
+// -----------------------------------------
+const container = document.getElementById('scene-container');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  plainView.classList.add('open');
+  throw err;
+}
+
+const pixelRatio = Math.min(window.devicePixelRatio, 1.75);
+renderer.setPixelRatio(pixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const lightBg = new THREE.Color('#f4efe6');
+const darkBg = new THREE.Color('#070912');
+scene.background = lightBg.clone();
+
+const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 55);
+camera.position.set(6.8, 4.6, 7.2);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enabled = false;
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enablePan = false;
+controls.minDistance = 3.2;
+controls.maxDistance = 13.5;
+controls.minAzimuthAngle = -0.35;
+controls.maxAzimuthAngle = Math.PI / 2 - 0.1;
+controls.minPolarAngle = 0.32;
+controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+let composer = null;
+let bloomPass = null;
+try {
+  composer = new EffectComposer(renderer);
+  composer.setPixelRatio(pixelRatio);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.08,
+    0.55,
+    0.84
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+} catch (e) {
+  composer = null;
+}
+
+const currentCamPos = camera.position.clone();
+const currentLookAt = new THREE.Vector3(0.0, 0.9, -0.4);
+let targetParallax = { x: 0, y: 0 };
+
+function setFreeExplore(enabled) {
+  isFreeExplore = enabled;
+  body.classList.toggle('free-explore', enabled);
+  body.classList.toggle('no-scroll', enabled);
+  exploreToggle.classList.toggle('pill-active', enabled);
+  exploreToggle.textContent = enabled ? 'Back to Story' : 'Explore 3D';
+  controls.enabled = enabled;
+  if (enabled) {
+    controls.target.copy(currentLookAt);
+    controls.update();
+  }
+}
+
+exploreToggle.addEventListener('click', () => setFreeExplore(!isFreeExplore));
+
+themeToggle.addEventListener('click', () => {
+  isDark = !isDark;
+  body.classList.toggle('theme-dark', isDark);
+  themeToggle.textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
+});
+
+// -----------------------------------------
+// 3. Shared Lighting, Materials & Room Assembly
+// -----------------------------------------
+const hemiLight = new THREE.HemisphereLight('#ffffff', '#cbb89d', 1.35);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight('#fff6e8', 1.75);
+sunLight.position.set(5.5, 7.5, 5.0);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 1;
+sunLight.shadow.camera.far = 22;
+sunLight.shadow.camera.left = -6;
+sunLight.shadow.camera.right = 6;
+sunLight.shadow.camera.top = 6;
+sunLight.shadow.camera.bottom = -6;
+sunLight.shadow.bias = -0.0006;
+scene.add(sunLight);
+
+const dioramaRoot = new THREE.Group();
+scene.add(dioramaRoot);
+
+const makeMat = (color, roughness = 0.72, metalness = 0.12) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+const interactiveMeshes = [];
+function registerInteractive(obj, sectionKey, customTitle = null, customExtra = '') {
+  obj.traverse((c) => {
+    if (c.isMesh) {
+      c.userData.interactive = { sectionKey, customTitle, customExtra };
+      interactiveMeshes.push(c);
+    }
+  });
+}
+
+const ledMaterials = [];
+function makeLedMat(hex, dayInt = 0.45, nightInt = 2.1) {
+  const m = new THREE.MeshStandardMaterial({
+    color: hex,
+    emissive: hex,
+    emissiveIntensity: dayInt,
+    roughness: 0.25
+  });
+  m.userData.dayInt = dayInt;
+  m.userData.nightInt = nightInt;
+  ledMaterials.push(m);
+  return m;
+}
+
+const cyanLedMat = makeLedMat('#38e0ff', 0.45, 2.2);
+const violetLedMat = makeLedMat('#b57bff', 0.45, 2.1);
+const warmLedMat = makeLedMat('#ffba75', 0.35, 1.6);
+const steelMat = makeMat('#151a22', 0.45, 0.55);
+
+const daySkyTex = createSkyTex('day');
+const nightSkyTex = createSkyTex('night');
+const { monitorTex, scopeTex, drawLiveScreens } = createLiveScreens();
+
+const techHalf = buildTechHalf({
+  dioramaRoot,
+  registerInteractive,
+  makeMat,
+  cyanLedMat,
+  violetLedMat,
+  steelMat,
+  monitorTex,
+  scopeTex
+});
+
+const writingHalf = buildWritingHalf({
+  dioramaRoot,
+  registerInteractive,
+  makeMat,
+  warmLedMat,
+  daySkyTex
+});
+
+// -----------------------------------------
+// 4. Scroll Story Camera & Pointer Interaction
+// -----------------------------------------
+function computeScrollPose() {
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const scrollY = Math.min(Math.max(window.scrollY, 0), maxScroll);
+  const progress = scrollY / maxScroll;
+  progressFill.style.width = `${progress * 100}%`;
+
+  const camMap = getCamTargets(window.innerWidth <= 768);
+  const scaled = progress * (SECTION_ORDER.length - 1);
+  const idx = Math.min(Math.floor(scaled), SECTION_ORDER.length - 2);
+  const alpha = scaled - idx;
+  const smooth = alpha * alpha * (3 - 2 * alpha);
+
+  const a = camMap[SECTION_ORDER[idx]];
+  const b = camMap[SECTION_ORDER[idx + 1]];
+  return {
+    pos: a.pos.clone().lerp(b.pos, smooth),
+    look: a.look.clone().lerp(b.look, smooth)
+  };
+}
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let pointerDown = { x: 0, y: 0, time: 0 };
+let hovered = null;
+
+function getHit(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  return hits.length > 0 ? hits[0].object.userData.interactive : null;
+}
+
+window.addEventListener('pointerdown', (e) => {
+  pointerDown = { x: e.clientX, y: e.clientY, time: performance.now() };
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (infoModal.classList.contains('open') || plainView.classList.contains('open')) return;
+  if (e.target.closest('.story-card') || e.target.closest('.topbar')) return;
+  const dist = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
+  const elapsed = performance.now() - pointerDown.time;
+  if (dist < 10 && elapsed < 450) {
+    const hit = getHit(e.clientX, e.clientY);
+    if (hit) openSectionModal(hit.sectionKey, hit.customTitle, hit.customExtra);
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') {
+    targetParallax.x = (e.clientX / window.innerWidth - 0.5) * 0.06;
+    targetParallax.y = (e.clientY / window.innerHeight - 0.5) * 0.03;
+  }
+  if (infoModal.classList.contains('open') || plainView.classList.contains('open')) return;
+  if (e.target.closest('.story-card') || e.target.closest('.topbar')) {
+    hovered = null;
+    document.body.style.cursor = 'default';
+    return;
+  }
+  hovered = getHit(e.clientX, e.clientY);
+  document.body.style.cursor = hovered ? 'pointer' : (isFreeExplore ? 'grab' : 'default');
+});
+
+// -----------------------------------------
+// 5. Resize & Render Loop
+// -----------------------------------------
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.fov = window.innerWidth <= 768 ? 46 : 36;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+let lastScreenDraw = 0;
+
+renderer.setAnimationLoop((time) => {
+  const t = time * 0.001;
+
+  // Light vs Dark Mode transitions
+  scene.background.lerp(isDark ? darkBg : lightBg, 0.06);
+
+  hemiLight.color.lerp(new THREE.Color(isDark ? '#3a4b78' : '#ffffff'), 0.06);
+  hemiLight.groundColor.lerp(new THREE.Color(isDark ? '#0e1120' : '#cbb89d'), 0.06);
+  hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, isDark ? 0.52 : 1.35, 0.06);
+
+  sunLight.color.lerp(new THREE.Color(isDark ? '#6699cc' : '#fff6e8'), 0.06);
+  sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, isDark ? 0.48 : 1.75, 0.06);
+
+  techHalf.deskPointLight.intensity = THREE.MathUtils.lerp(techHalf.deskPointLight.intensity, isDark ? 2.2 : 0.3, 0.06);
+  writingHalf.writingWarmLight.intensity = THREE.MathUtils.lerp(writingHalf.writingWarmLight.intensity, isDark ? 2.4 : 0.6, 0.06);
+  techHalf.holoLight.intensity = THREE.MathUtils.lerp(techHalf.holoLight.intensity, isDark ? 1.8 : 0.45, 0.06);
+
+  const targetSky = isDark ? nightSkyTex : daySkyTex;
+  if (writingHalf.skyMat.map !== targetSky) {
+    writingHalf.skyMat.map = targetSky;
+    writingHalf.skyMat.needsUpdate = true;
+  }
+
+  ledMaterials.forEach((m) => {
+    const targetInt = isDark ? m.userData.nightInt : m.userData.dayInt;
+    m.emissiveIntensity = THREE.MathUtils.lerp(m.emissiveIntensity, targetInt, 0.06);
+  });
+
+  if (bloomPass) {
+    bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, isDark ? 0.48 : 0.07, 0.06);
+  }
+
+  // Camera choreography vs Free Explore
+  if (!isFreeExplore) {
+    const pose = computeScrollPose();
+    currentCamPos.lerp(pose.pos, 0.075);
+    currentLookAt.lerp(pose.look, 0.075);
+    camera.position.copy(currentCamPos);
+    camera.lookAt(currentLookAt);
+
+    dioramaRoot.rotation.y = THREE.MathUtils.lerp(dioramaRoot.rotation.y, targetParallax.x, 0.05);
+    dioramaRoot.rotation.x = THREE.MathUtils.lerp(dioramaRoot.rotation.x, targetParallax.y, 0.05);
+  } else {
+    dioramaRoot.rotation.y = THREE.MathUtils.lerp(dioramaRoot.rotation.y, 0, 0.08);
+    dioramaRoot.rotation.x = THREE.MathUtils.lerp(dioramaRoot.rotation.x, 0, 0.08);
+    controls.update();
+  }
+
+  // Animated screens & room details
+  if (time - lastScreenDraw > 70) {
+    drawLiveScreens(t);
+    lastScreenDraw = time;
+  }
+
+  techHalf.holoFigure.position.y = 0.72 + Math.sin(t * 1.8) * 0.025;
+  techHalf.holoHead.rotation.y = Math.sin(t * 0.9) * 0.08;
+  techHalf.holoHelpArm.rotation.x = -1.05 + Math.sin(t * 2.4) * 0.08;
+  techHalf.holoNode.rotation.y = t * 1.2;
+  techHalf.holoNode.rotation.x = t * 0.8;
+  techHalf.holoMat.opacity = (isDark ? 0.64 : 0.48) + Math.sin(t * 16) * 0.025;
+
+  techHalf.upperBody.rotation.x = -0.15 + Math.sin(t * 2.1) * 0.015;
+  techHalf.headPivot.rotation.x = 0.14 + Math.sin(t * 3.8) * 0.02;
+  techHalf.rightArmPivot.rotation.y = Math.sin(t * 4.5) * 0.05;
+
+  techHalf.serverLeds.forEach((led) => {
+    const blink = Math.sin(t * 4.8 + led.userData.phase) > 0.1 ? (isDark ? 2.2 : 0.8) : 0.15;
+    led.material.emissiveIntensity = blink;
+  });
+
+  writingHalf.curtains.forEach((c) => {
+    c.pivot.rotation.z = 0.02 + Math.sin(t * 1.1 + c.offset) * 0.03;
+  });
+
+  techHalf.steamPuffs.forEach((puff) => {
+    const cycle = (t * 0.55 + puff.userData.phase) % 1;
+    puff.position.y = 0.12 + cycle * 0.14;
+    puff.scale.setScalar(0.65 + cycle * 0.85);
+    puff.material.opacity = (1 - cycle) * 0.32;
+  });
+
+  if (composer) composer.render();
+  else renderer.render(scene, camera);
+});
