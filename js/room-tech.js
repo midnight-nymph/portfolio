@@ -345,7 +345,7 @@ export function buildTechHalf({
 
   registerInteractive(chairRig, 'about', 'About Me');
 
-  // Ceiling-Projected Unnamed Hologram Companion
+  // Ceiling-Projected Hologram Companion
   const ceilingHoloSystem = new THREE.Group();
   ceilingHoloSystem.position.set(-0.78, 0, -1.86);
   dioramaRoot.add(ceilingHoloSystem);
@@ -426,7 +426,7 @@ export function buildTechHalf({
   holoLight.position.set(0, 1.5, 0.1);
   ceilingHoloSystem.add(holoLight);
 
-  registerInteractive(ceilingHoloSystem, 'ai', 'AI Collaborator (Unnamed Hologram)');
+  registerInteractive(ceilingHoloSystem, 'ai', 'AI Collaborator (Hologram)');
 
   // Small Server Setup
   const serverGroup = new THREE.Group();
@@ -543,7 +543,7 @@ export function buildTechHalf({
       map: createTextPlaqueTexture(
         'TESDA CSS NC II',
         ['Computer Systems', 'Servicing'],
-        'In progress • Early 2027',
+        'In progress, target early 2027',
         '#fffaf0',
         '#b85826',
         true
@@ -552,7 +552,7 @@ export function buildTechHalf({
   );
   tFace.position.z = 0.024;
   tesdaPlaque.add(tFace);
-  registerInteractive(tesdaPlaque, 'certificates', 'TESDA CSS NC II (In Progress, Target Early 2027)');
+  registerInteractive(tesdaPlaque, 'certificates', 'TESDA CSS NC II (In progress, target early 2027)');
 
   // Gaming Corner
   const gamingCorner = new THREE.Group();
