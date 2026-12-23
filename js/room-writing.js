@@ -100,16 +100,24 @@ export function buildWritingHalf({
     writingDesk.add(wLeg);
   });
 
+  const vLampGroup = new THREE.Group();
+  writingDesk.add(vLampGroup);
   const vLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.035, 16), makeMat('#c49854', 0.4, 0.55));
   vLampBase.position.set(-0.52, 0.815, -0.2);
-  writingDesk.add(vLampBase);
+  vLampGroup.add(vLampBase);
   const vLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.34, 10), makeMat('#c49854', 0.4, 0.55));
   vLampStem.position.set(-0.52, 0.99, -0.2);
-  writingDesk.add(vLampStem);
-  const vShade = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.18, 16, 1, true), makeMat('#fff2dc', 0.85));
-  vShade.material.side = THREE.DoubleSide;
+  vLampGroup.add(vLampStem);
+  const vShadeMat = new THREE.MeshStandardMaterial({
+    color: '#fff2dc',
+    emissive: '#ffbd6b',
+    emissiveIntensity: 0.35,
+    roughness: 0.85,
+    side: THREE.DoubleSide
+  });
+  const vShade = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.18, 16, 1, true), vShadeMat);
   vShade.position.set(-0.52, 1.18, -0.2);
-  writingDesk.add(vShade);
+  vLampGroup.add(vShade);
 
   const writingWarmLight = new THREE.PointLight('#ffbe78', 0.8, 3.6, 1.7);
   writingWarmLight.position.set(-0.52, 1.12, -0.15);
