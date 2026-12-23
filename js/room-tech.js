@@ -12,29 +12,36 @@ export function buildTechHalf({
   monitorTex,
   scopeTex
 }) {
-  // Base Platform
+  // Base Platform (tintable for Light/Dark mode)
+  const baseTrayMat = makeMat('#cbd3de', 0.85, 0.05);
   const baseTray = new THREE.Mesh(
     new RoundedBoxGeometry(9.2, 0.16, 6.2, 3, 0.05),
-    makeMat('#1d222c', 0.85)
+    baseTrayMat
   );
   baseTray.position.set(0, -0.28, 0);
   baseTray.receiveShadow = true;
   registerInteractive(baseTray, 'about', 'Two-Part Workspace');
   dioramaRoot.add(baseTray);
 
-  // Left Floor & Walls
+  // Left Floor & Walls (tintable so Light mode is bright and airy!)
   const slateTex = createSlateFloorTexture();
   slateTex.repeat.set(2, 2);
+  const leftFloorMat = new THREE.MeshStandardMaterial({
+    color: '#cfd8e3',
+    map: slateTex,
+    roughness: 0.68,
+    metalness: 0.08
+  });
   const leftFloor = new THREE.Mesh(
     new RoundedBoxGeometry(4.2, 0.22, 5.4, 2, 0.03),
-    new THREE.MeshStandardMaterial({ map: slateTex, roughness: 0.65, metalness: 0.12 })
+    leftFloorMat
   );
   leftFloor.position.set(-2.1, -0.11, 0);
   leftFloor.receiveShadow = true;
   registerInteractive(leftFloor, 'techlab', 'Tech & Gaming Side');
   dioramaRoot.add(leftFloor);
 
-  const leftWallMat = makeMat('#242b38', 0.82, 0.1);
+  const leftWallMat = makeMat('#e1e7f0', 0.85, 0.04);
   const backLeftWall = new THREE.Mesh(new RoundedBoxGeometry(4.3, 3.35, 0.2, 2, 0.03), leftWallMat);
   backLeftWall.position.set(-2.15, 1.65, -2.6);
   backLeftWall.receiveShadow = true;
@@ -47,7 +54,7 @@ export function buildTechHalf({
   registerInteractive(sideLeftWall, 'techlab');
   dioramaRoot.add(sideLeftWall);
 
-  // LED Strips
+  // Tasteful LED Strips
   const ledCoveBack = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.03, 0.035), cyanLedMat);
   ledCoveBack.position.set(-2.1, 3.12, -2.48);
   registerInteractive(ledCoveBack, 'techlab');
@@ -70,7 +77,7 @@ export function buildTechHalf({
 
   const deskTop = new THREE.Mesh(
     new RoundedBoxGeometry(2.35, 0.08, 1.05, 3, 0.025),
-    makeMat('#1c222d', 0.55, 0.25)
+    makeMat('#2d3645', 0.55, 0.2)
   );
   deskTop.position.set(0, 0.78, 0);
   deskTop.castShadow = true;
@@ -83,7 +90,7 @@ export function buildTechHalf({
   registerInteractive(deskUnderglow, 'techlab');
   deskGroup.add(deskUnderglow);
 
-  const deskPointLight = new THREE.PointLight('#38e0ff', 0.4, 3.8, 1.7);
+  const deskPointLight = new THREE.PointLight('#38e0ff', 0.5, 3.8, 1.7);
   deskPointLight.position.set(0, 0.55, 0.65);
   deskGroup.add(deskPointLight);
 
@@ -99,7 +106,7 @@ export function buildTechHalf({
   const pcGroup = new THREE.Group();
   pcGroup.position.set(0.88, 0.82, -0.1);
   deskGroup.add(pcGroup);
-  const pcCase = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.46, 0.48, 2, 0.015), makeMat('#121720', 0.4, 0.5));
+  const pcCase = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.46, 0.48, 2, 0.015), makeMat('#181f2b', 0.4, 0.45));
   pcCase.position.y = 0.23;
   pcCase.castShadow = true;
   pcGroup.add(pcCase);
@@ -115,7 +122,7 @@ export function buildTechHalf({
   const monStand = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 12), steelMat);
   monStand.position.set(0.18, 0.08, -0.16);
   setupGroup.add(monStand);
-  const monFrame = new THREE.Mesh(new RoundedBoxGeometry(0.84, 0.44, 0.025, 2, 0.01), makeMat('#10151d', 0.4, 0.4));
+  const monFrame = new THREE.Mesh(new RoundedBoxGeometry(0.84, 0.44, 0.025, 2, 0.01), makeMat('#141a24', 0.4, 0.4));
   monFrame.position.set(0.18, 0.33, -0.15);
   monFrame.castShadow = true;
   setupGroup.add(monFrame);
@@ -123,26 +130,26 @@ export function buildTechHalf({
   monScreen.position.set(0.18, 0.33, -0.135);
   setupGroup.add(monScreen);
 
-  const lapMat = makeMat('#242c38', 0.38, 0.45);
+  const lapMat = makeMat('#2b3544', 0.38, 0.45);
   const lapBase = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.018, 0.3, 2, 0.006), lapMat);
-  lapBase.position.set(-0.12, 0.01, 0.22);
+  lapBase.position.set(-0.05, 0.01, 0.22);
   setupGroup.add(lapBase);
   const lapLid = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.28, 0.016, 2, 0.006), lapMat);
-  lapLid.position.set(-0.12, 0.145, 0.065);
+  lapLid.position.set(-0.05, 0.145, 0.065);
   lapLid.rotation.x = -0.22;
   setupGroup.add(lapLid);
   const lapScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.24), new THREE.MeshBasicMaterial({ map: monitorTex }));
-  lapScreen.position.set(-0.12, 0.145, 0.075);
+  lapScreen.position.set(-0.05, 0.145, 0.075);
   lapScreen.rotation.x = -0.22;
   setupGroup.add(lapScreen);
   registerInteractive(setupGroup, 'projects', 'Workstation & Projects');
 
   // Keyboard & Mousepad
   const kbGroup = new THREE.Group();
-  kbGroup.position.set(0.28, 0.825, 0.24);
+  kbGroup.position.set(0.32, 0.825, 0.24);
   deskGroup.add(kbGroup);
-  kbGroup.add(new THREE.Mesh(new RoundedBoxGeometry(0.54, 0.006, 0.28, 2, 0.003), makeMat('#221f33', 0.85)));
-  const kbBoard = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.018, 0.14, 2, 0.005), makeMat('#171c26', 0.5));
+  kbGroup.add(new THREE.Mesh(new RoundedBoxGeometry(0.54, 0.006, 0.28, 2, 0.003), makeMat('#262238', 0.85)));
+  const kbBoard = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.018, 0.14, 2, 0.005), makeMat('#1a202c', 0.5));
   kbBoard.position.set(-0.04, 0.012, 0);
   kbGroup.add(kbBoard);
   const kbGlow = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.006, 0.12), cyanLedMat);
@@ -161,7 +168,7 @@ export function buildTechHalf({
   const brewerTower = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.28, 0.1, 2, 0.01), steelMat);
   brewerTower.position.set(0, 0.16, -0.06);
   coffeeGroup.add(brewerTower);
-  const brewerTop = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.06, 0.22, 2, 0.01), makeMat('#262d38', 0.5));
+  const brewerTop = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.06, 0.22, 2, 0.01), makeMat('#2c3442', 0.5));
   brewerTop.position.set(0, 0.29, 0);
   coffeeGroup.add(brewerTop);
   const glassCarafe = new THREE.Mesh(
@@ -208,13 +215,13 @@ export function buildTechHalf({
   contactPad.add(padScreen);
   registerInteractive(contactPad, 'contact', 'Contact & Public Links');
 
-  // E-Girl Gamer Avatar in Gaming Chair (NO Streaming Gear)
+  // E-Girl Gamer Avatar in Gaming Chair — TURNED so she is clearly visible!
   const chairRig = new THREE.Group();
-  chairRig.position.set(-1.72, 0, -0.92);
-  chairRig.rotation.y = 0.22;
+  chairRig.position.set(-1.92, 0, -0.96);
+  chairRig.rotation.y = -1.35; // Turned clearly toward center/camera & hologram beside her!
   dioramaRoot.add(chairRig);
 
-  const gChairMat = makeMat('#181d26', 0.72);
+  const gChairMat = makeMat('#1f2633', 0.72);
   const gTrimMat = makeMat('#a863ff', 0.5);
   const seat = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.08, 0.48, 2, 0.025), gChairMat);
   seat.position.y = 0.44;
@@ -241,7 +248,7 @@ export function buildTechHalf({
   const skinMat = makeMat('#eac1a2', 0.7);
   const hairMat = makeMat('#191522', 0.75);
   const streakMat = makeMat('#c47aff', 0.65);
-  const hoodieMat = makeMat('#242038', 0.85);
+  const hoodieMat = makeMat('#2b2645', 0.85);
   const skirtMat = makeMat('#1a1626', 0.85);
 
   const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.22, 0.16, 16), skirtMat);
@@ -285,7 +292,8 @@ export function buildTechHalf({
 
   const headPivot = new THREE.Group();
   headPivot.position.set(0, 0.46, -0.02);
-  headPivot.rotation.x = 0.14;
+  headPivot.rotation.x = 0.08;
+  headPivot.rotation.y = -0.22; // Slight friendly turn toward camera/viewer!
   upperBody.add(headPivot);
 
   const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.132, 20, 20), skinMat);
@@ -293,6 +301,21 @@ export function buildTechHalf({
   headMesh.position.y = 0.1;
   headMesh.castShadow = true;
   headPivot.add(headMesh);
+
+  // Subtle face features on -Z side so she looks clearly expressive
+  const eyeMat = new THREE.MeshBasicMaterial({ color: '#1b141c' });
+  [-0.042, 0.042].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), eyeMat);
+    eye.position.set(ex, 0.098, -0.123);
+    headPivot.add(eye);
+  });
+  const smile = new THREE.Mesh(
+    new THREE.TorusGeometry(0.018, 0.004, 6, 12, Math.PI),
+    new THREE.MeshBasicMaterial({ color: '#8f4c45' })
+  );
+  smile.rotation.z = Math.PI;
+  smile.position.set(0, 0.056, -0.123);
+  headPivot.add(smile);
 
   const hairCap = new THREE.Mesh(
     new THREE.SphereGeometry(0.142, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.62),
@@ -331,9 +354,9 @@ export function buildTechHalf({
 
   registerInteractive(chairRig, 'about', 'About Me');
 
-  // Ceiling-Projected Unnamed Hologram Companion
+  // Ceiling-Projected Unnamed Hologram Companion — Placed BESIDE Her (not in front!)
   const ceilingHoloSystem = new THREE.Group();
-  ceilingHoloSystem.position.set(-0.92, 0, -1.38);
+  ceilingHoloSystem.position.set(-0.78, 0, -1.86);
   dioramaRoot.add(ceilingHoloSystem);
 
   const ceilingMount = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.12, 20), steelMat);
@@ -373,8 +396,8 @@ export function buildTechHalf({
   });
 
   const holoFigure = new THREE.Group();
-  holoFigure.position.set(0, 0.72, 0);
-  holoFigure.rotation.y = -0.68;
+  holoFigure.position.set(0, 0.85, 0);
+  holoFigure.rotation.y = -1.25; // Turned right beside the laptop, facing her & the laptop screen!
   ceilingHoloSystem.add(holoFigure);
 
   function addHoloMesh(geo, pos, rot = [0, 0, 0], scale = [1, 1, 1], parent = holoFigure) {
@@ -426,7 +449,7 @@ export function buildTechHalf({
 
   const serverLeds = [];
   [0.3, 0.72, 1.14, 1.56].forEach((sy, idx) => {
-    const unit = new THREE.Mesh(new RoundedBoxGeometry(0.78, 0.26, 0.5, 2, 0.01), makeMat('#1d2532', 0.5, 0.45));
+    const unit = new THREE.Mesh(new RoundedBoxGeometry(0.78, 0.26, 0.5, 2, 0.01), makeMat('#222c3b', 0.5, 0.45));
     unit.position.y = sy;
     serverGroup.add(unit);
     for (let l = 0; l < 4; l++) {
@@ -442,51 +465,71 @@ export function buildTechHalf({
   });
   registerInteractive(serverGroup, 'techlab', 'Home Server Setup');
 
-  // TESDA CSS NC II Electronics & Repair Bench
+  // TESDA CSS NC II Electronics & Repair Bench — WITH CLEAR STURDY LEGS ON THE FLOOR!
   const benchGroup = new THREE.Group();
-  benchGroup.position.set(-3.45, 0, 0.25);
+  benchGroup.position.set(-3.45, 0, -0.05);
   dioramaRoot.add(benchGroup);
 
-  const benchTop = new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.07, 1.75, 2, 0.02), makeMat('#29303b', 0.65));
-  benchTop.position.y = 0.74;
+  const benchTop = new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.075, 1.75, 2, 0.02), makeMat('#3a4352', 0.62, 0.15));
+  benchTop.position.y = 0.76;
   benchTop.castShadow = true;
   benchTop.receiveShadow = true;
   benchGroup.add(benchTop);
 
-  [[-0.38, 0.36, -0.74], [0.38, 0.36, -0.74], [-0.38, 0.36, 0.74], [0.38, 0.36, 0.74]].forEach(([x, y, z]) => {
-    const leg = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.72, 0.07, 2, 0.01), steelMat);
-    leg.position.set(x, y, z);
+  // Sturdy brushed-steel legs with visible footpads standing firmly at y = 0 + lower crossbar frame!
+  const benchLegMat = makeMat('#738091', 0.42, 0.65);
+  const footMat = makeMat('#252d38', 0.7);
+  [[-0.38, -0.74], [0.38, -0.74], [-0.38, 0.74], [0.38, 0.74]].forEach(([x, z]) => {
+    const leg = new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.72, 0.09, 2, 0.012), benchLegMat);
+    leg.position.set(x, 0.37, z);
     leg.castShadow = true;
+    leg.receiveShadow = true;
     benchGroup.add(leg);
+
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.03, 12), footMat);
+    foot.position.set(x, 0.015, z);
+    benchGroup.add(foot);
+  });
+
+  // Lower crossbars connecting the legs so the frame reads cleanly
+  [-0.74, 0.74].forEach((z) => {
+    const barX = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.045, 0.045), benchLegMat);
+    barX.position.set(0, 0.18, z);
+    benchGroup.add(barX);
+  });
+  [-0.38, 0.38].forEach((x) => {
+    const barZ = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 1.48), benchLegMat);
+    barZ.position.set(x, 0.18, 0);
+    benchGroup.add(barZ);
   });
 
   const esdMat = new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.008, 0.9, 2, 0.003), makeMat('#173b3f', 0.85));
-  esdMat.position.set(0.08, 0.78, 0.05);
+  esdMat.position.set(0.08, 0.8, 0.05);
   benchGroup.add(esdMat);
 
   const mobo = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.014, 0.38, 2, 0.004), makeMat('#1c6b54', 0.45));
-  mobo.position.set(0.08, 0.79, 0.05);
+  mobo.position.set(0.08, 0.81, 0.05);
   benchGroup.add(mobo);
 
   const scopeBox = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.24, 0.32, 2, 0.012), makeMat('#1e2530', 0.55));
-  scopeBox.position.set(-0.18, 0.895, -0.52);
+  scopeBox.position.set(-0.18, 0.915, -0.52);
   scopeBox.rotation.y = 0.3;
   benchGroup.add(scopeBox);
   const scopeScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.14), new THREE.MeshBasicMaterial({ map: scopeTex }));
   scopeScreen.rotation.y = Math.PI / 2 + 0.3;
-  scopeScreen.position.set(-0.03, 0.91, -0.47);
+  scopeScreen.position.set(-0.03, 0.93, -0.47);
   benchGroup.add(scopeScreen);
 
   const iron = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.16, 10), makeMat('#e07c3e', 0.5));
   iron.rotation.z = -0.65;
-  iron.position.set(0.02, 0.85, -0.2);
+  iron.position.set(0.02, 0.87, -0.2);
   benchGroup.add(iron);
   const ironTip = new THREE.Mesh(
     new THREE.ConeGeometry(0.007, 0.07, 8),
     new THREE.MeshStandardMaterial({ color: '#ff9042', emissive: '#ff5511', emissiveIntensity: 1.8 })
   );
   ironTip.rotation.z = -0.65 + Math.PI;
-  ironTip.position.set(0.09, 0.8, -0.2);
+  ironTip.position.set(0.09, 0.82, -0.2);
   benchGroup.add(ironTip);
 
   const benchShelf = new THREE.Mesh(new RoundedBoxGeometry(0.35, 0.04, 1.5, 2, 0.01), steelMat);
@@ -498,22 +541,23 @@ export function buildTechHalf({
 
   registerInteractive(benchGroup, 'techlab', 'TESDA CSS NC II Electronics & Repair Bench');
 
-  // TESDA CSS NC II Plaque (In progress, target early 2027)
+  // TESDA CSS NC II Plaque (Larger & Darker High-Contrast Text!)
   const tesdaPlaque = new THREE.Group();
-  tesdaPlaque.position.set(-4.08, 2.08, 0.25);
+  tesdaPlaque.position.set(-4.08, 2.1, -0.05);
   tesdaPlaque.rotation.y = Math.PI / 2;
   dioramaRoot.add(tesdaPlaque);
 
-  tesdaPlaque.add(new THREE.Mesh(new RoundedBoxGeometry(1.02, 0.72, 0.04, 2, 0.01), steelMat));
+  tesdaPlaque.add(new THREE.Mesh(new RoundedBoxGeometry(1.12, 0.78, 0.04, 2, 0.01), steelMat));
   const tFace = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.92, 0.62),
+    new THREE.PlaneGeometry(1.02, 0.68),
     new THREE.MeshBasicMaterial({
       map: createTextPlaqueTexture(
         'TESDA CSS NC II',
         ['Computer Systems', 'Servicing'],
-        'In progress • Target early 2027',
-        '#141c28',
-        '#ff9c5c'
+        'In progress • Early 2027',
+        '#fffaf0',
+        '#b85826',
+        true
       )
     })
   );
@@ -521,18 +565,18 @@ export function buildTechHalf({
   tesdaPlaque.add(tFace);
   registerInteractive(tesdaPlaque, 'certificates', 'TESDA CSS NC II (In Progress, Target Early 2027)');
 
-  // Gaming Corner (Detroit: Become Human text-only display)
+  // Gaming Corner (Shifted slightly forward-right so bench legs stay visible!)
   const gamingCorner = new THREE.Group();
-  gamingCorner.position.set(-2.35, 0, 1.85);
+  gamingCorner.position.set(-1.75, 0, 1.92);
   dioramaRoot.add(gamingCorner);
 
-  const consoleStand = new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.34, 0.44, 2, 0.02), makeMat('#181f2a', 0.65));
+  const consoleStand = new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.34, 0.44, 2, 0.02), makeMat('#1f2736', 0.65));
   consoleStand.position.set(-0.6, 0.17, 0.1);
   consoleStand.rotation.y = 0.55;
   consoleStand.castShadow = true;
   gamingCorner.add(consoleStand);
 
-  const consoleBox = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.08, 0.22, 2, 0.01), makeMat('#10141c', 0.4));
+  const consoleBox = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.08, 0.22, 2, 0.01), makeMat('#121822', 0.4));
   consoleBox.position.set(-0.48, 0.38, 0.18);
   consoleBox.rotation.y = 0.55;
   gamingCorner.add(consoleBox);
@@ -562,7 +606,7 @@ export function buildTechHalf({
   gameScreen.rotation.y = 0.55;
   gamingCorner.add(gameScreen);
 
-  const beanbag = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 16), makeMat('#3a2c54', 0.88));
+  const beanbag = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 16), makeMat('#423361', 0.88));
   beanbag.scale.set(1.15, 0.62, 1.1);
   beanbag.position.set(0.38, 0.2, 0.1);
   beanbag.castShadow = true;
@@ -575,28 +619,30 @@ export function buildTechHalf({
 
   registerInteractive(gamingCorner, 'gaming', 'Gaming Corner — Detroit: Become Human');
 
-  // Wall Certificates + Center Roadmap Bridge
+  // Wall Certificates (Larger & Darker High-Contrast Text!) + Roadmap Board
   function addWallCert(x, y, z, titleLines, subText, accentHex, modalTitle) {
     const grp = new THREE.Group();
     grp.position.set(x, y, z);
     dioramaRoot.add(grp);
-    const frame = new THREE.Mesh(new RoundedBoxGeometry(1.06, 0.76, 0.045, 2, 0.012), steelMat);
+    const frame = new THREE.Mesh(new RoundedBoxGeometry(1.12, 0.8, 0.045, 2, 0.012), steelMat);
     frame.castShadow = true;
     grp.add(frame);
     const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.96, 0.66),
-      new THREE.MeshBasicMaterial({ map: createTextPlaqueTexture('CERTIFICATE', titleLines, subText, '#fff9ee', accentHex) })
+      new THREE.PlaneGeometry(1.02, 0.7),
+      new THREE.MeshBasicMaterial({
+        map: createTextPlaqueTexture('CERTIFICATE', titleLines, subText, '#fffaf0', accentHex, true)
+      })
     );
     face.position.z = 0.026;
     grp.add(face);
     registerInteractive(grp, 'certificates', modalTitle);
   }
 
-  addWallCert(-2.22, 1.98, -2.49, ['Google Cybersecurity', 'Certificate'], 'Dec 2026', '#6c3fd1', 'Google Cybersecurity Certificate, Dec 2026');
-  addWallCert(-1.05, 1.98, -2.49, ['Cisco Introduction', 'to Cybersecurity'], 'Dec 2026', '#007796', 'Cisco Introduction to Cybersecurity, Dec 2026');
+  addWallCert(-2.26, 1.98, -2.49, ['Google Cybersecurity', 'Certificate'], 'Dec 2026', '#6c3fd1', 'Google Cybersecurity Certificate, Dec 2026');
+  addWallCert(-1.02, 1.98, -2.49, ['Cisco Introduction', 'to Cybersecurity'], 'Dec 2026', '#007796', 'Cisco Introduction to Cybersecurity, Dec 2026');
 
   const roadmapBoard = new THREE.Group();
-  roadmapBoard.position.set(0.15, 1.85, -2.49);
+  roadmapBoard.position.set(0.18, 1.85, -2.49);
   dioramaRoot.add(roadmapBoard);
   roadmapBoard.add(new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.95, 0.045, 2, 0.012), makeMat('#5a3d2b', 0.75)));
   const rbFace = new THREE.Mesh(
@@ -616,6 +662,9 @@ export function buildTechHalf({
   registerInteractive(roadmapBoard, 'roadmap', '2026–2027 Roadmap');
 
   return {
+    baseTrayMat,
+    leftFloorMat,
+    leftWallMat,
     deskPointLight,
     holoLight,
     holoFigure,
