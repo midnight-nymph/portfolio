@@ -11,7 +11,6 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     'speechSynthesis' in window &&
     typeof window.SpeechSynthesisUtterance !== 'undefined';
 
-  // Hide narration controls if browser doesn't support Web Speech API
   if (!supported) {
     if (bar) bar.hidden = true;
     return;
@@ -22,6 +21,27 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
   let sessionId = 0;
   let sentences = [];
   let sentenceIdx = 0;
+  let activeUtterance = null; // Keep reference so Chrome/Safari doesn't garbage-collect it
+  let cachedVoices = synth.getVoices();
+
+  if (typeof synth.addEventListener === 'function') {
+    synth.addEventListener('voiceschanged', () => {
+      cachedVoices = synth.getVoices();
+    });
+  }
+
+  function pickSafeVoice() {
+    if (!cachedVoices || !cachedVoices.length) {
+      cachedVoices = synth.getVoices();
+    }
+    if (!cachedVoices.length) return null;
+
+    return (
+      cachedVoices.find((v) => v.default && v.lang.toLowerCase().startsWith('en')) ||
+      cachedVoices.find((v) => v.localService && v.lang.toLowerCase().startsWith('en')) ||
+      null
+    );
+  }
 
   function setTalkVisuals(active) {
     musicControls?.setDucking(active);
@@ -51,7 +71,6 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     }
   }
 
-  // Find whichever .story-section currently occupies the most of the viewport
   function getVisibleSection() {
     const sections = Array.from(document.querySelectorAll('.story-section'));
     let best = sections[0] || null;
@@ -69,7 +88,6 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     return best;
   }
 
-  // Extract clean, speakable sentences from a story section (skipping "01 //")
   function getSectionSentences(section) {
     if (!section) return [];
     const parts = [];
@@ -91,7 +109,6 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
       parts.push('Practiced tools include: ' + skillTexts.join(', ') + '.');
     }
 
-    // Split longer paragraphs into sentences so captions update smoothly
     const split = [];
     parts.forEach((block) => {
       const matches = block.match(/[^.!?]+[.!?]+|[^.!?]+$/g);
@@ -110,7 +127,10 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     state = 'idle';
     sentences = [];
     sentenceIdx = 0;
-    synth.cancel();
+    activeUtterance = null;
+    if (synth.speaking || synth.pending || synth.paused) {
+      synth.cancel();
+    }
     setTalkVisuals(false);
     updateUI();
   }
@@ -126,13 +146,16 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     const line = sentences[sentenceIdx];
     captionsText.textContent = line;
 
-    const utter = new SpeechSynthesisUtterance(line);
+    const utter = new window.SpeechSynthesisUtterance(line);
+    utter.lang = 'en-US';
+    utter.volume = 1;
     utter.rate = 0.98;
     utter.pitch = 1.0;
 
-    const voices = synth.getVoices();
-    const enVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
-    if (enVoice) utter.voice = enVoice;
+    const voice = pickSafeVoice();
+    if (voice) utter.voice = voice;
+
+    activeUtterance = utter;
 
     utter.onend = () => {
       if (currentSession !== sessionId) return;
@@ -140,11 +163,24 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
       speakCurrentSentence(currentSession);
     };
 
-    utter.onerror = () => {
+    utter.onerror = (event) => {
       if (currentSession !== sessionId) return;
-      stopNarration();
+      if (event.error === 'interrupted' || event.error === 'canceled') return;
+
+      // Retry once using the OS default voice if a specific voice failed
+      if (utter.voice) {
+        utter.voice = null;
+        synth.speak(utter);
+        return;
+      }
+
+      setTalkVisuals(false);
+      state = 'paused';
+      updateUI();
+      captionsText.textContent = `${line} (Voice playback unavailable in this browser—captions only.)`;
     };
 
+    if (synth.paused) synth.resume();
     synth.speak(utter);
   }
 
@@ -155,14 +191,21 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
 
     sessionId++;
     const thisSession = sessionId;
-    synth.cancel();
 
     sentences = lines;
     sentenceIdx = 0;
     state = 'speaking';
     updateUI();
     setTalkVisuals(true);
-    speakCurrentSentence(thisSession);
+
+    // Only cancel if already speaking/pending, then wait briefly so Chrome doesn't drop the new utterance
+    if (synth.speaking || synth.pending || synth.paused) {
+      synth.cancel();
+      setTimeout(() => speakCurrentSentence(thisSession), 75);
+    } else {
+      // Speak synchronously on first click so mobile Safari/Chrome allows audio in the user gesture
+      speakCurrentSentence(thisSession);
+    }
   });
 
   pauseBtn.addEventListener('click', () => {
