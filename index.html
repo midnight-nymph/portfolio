@@ -17,13 +17,27 @@
 </head>
 <body>
 
-  <!-- Smooth Loading Fade-In Overlay -->
-  <div class="loading-overlay" id="loading-overlay" aria-hidden="true">
+  <!-- Smooth Loading Fade-In Overlay (with 5s failsafe) -->
+  <div class="loading-overlay" id="loading-overlay">
     <div class="loading-box">
       <div class="loading-spinner"></div>
-      <p>Preparing 3D Workspace...</p>
+      <p id="loading-status-text">Preparing 3D Workspace...</p>
+      <button type="button" class="btn-secondary" id="loading-fallback-btn" hidden
+        onclick="document.getElementById('loading-overlay').style.display='none'; document.getElementById('plain-view').classList.add('open');">
+        Open Plain Text View
+      </button>
     </div>
   </div>
+  <script>
+    setTimeout(function () {
+      if (!window.__portfolioReady) {
+        var txt = document.getElementById('loading-status-text');
+        var btn = document.getElementById('loading-fallback-btn');
+        if (txt) txt.textContent = '3D is taking a while to load (check connection or file paths).';
+        if (btn) btn.hidden = false;
+      }
+    }, 5000);
+  </script>
 
   <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
 
