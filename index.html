@@ -16,7 +16,6 @@
 </head>
 <body>
 
-  <!-- Non-blocking subtle 3D loading pill -->
   <div class="loading-overlay" id="loading-overlay">
     <div class="loading-box">
       <div class="loading-spinner"></div>
@@ -51,7 +50,6 @@
       </div>
     </div>
 
-    <!-- Voice & Speed Settings Popover -->
     <div class="narrator-popover" id="narrator-popover" hidden>
       <label>
         Voice:
@@ -69,13 +67,14 @@
       <span id="narrate-voice-status" style="opacity:0.8;"></span>
     </div>
 
+    <!-- Navigation in Exact Updated Order -->
     <nav class="section-nav" aria-label="Portfolio sections">
       <button type="button" class="nav-btn" data-scroll="about">About</button>
       <button type="button" class="nav-btn" data-scroll="skills">Skills</button>
       <button type="button" class="nav-btn" data-scroll="projects">Projects</button>
       <button type="button" class="nav-btn" data-scroll="certificates">Certificates</button>
-      <button type="button" class="nav-btn" data-scroll="ai">AI</button>
       <button type="button" class="nav-btn" data-scroll="techlab">Tech Lab</button>
+      <button type="button" class="nav-btn" data-scroll="ai">AI</button>
       <button type="button" class="nav-btn" data-scroll="gaming">Gaming</button>
       <button type="button" class="nav-btn" data-scroll="reading">Reading</button>
       <button type="button" class="nav-btn" data-scroll="writing">Writing</button>
@@ -93,20 +92,31 @@
 
   <main id="scene-container" aria-label="Interactive 3D two-part portfolio room"></main>
 
+  <!-- Scroll Story Overlay (Exact Order: About -> Contact) -->
   <div class="story-wrapper" id="story-wrapper">
+    <!-- 00 HERO (With Visible Recruiter Quick Actions) -->
     <section class="story-section hero-section" id="sec-hero" data-cam="hero">
       <div class="story-card hero-card">
-        <span class="section-num">00 // Two Halves of One Room</span>
+        <span class="section-num">00 // Virtual Workspace</span>
         <h1>Mary Mae T. Tuhoy</h1>
         <p class="headline-role">BS Information Systems Student | Aspiring Cybersecurity Analyst</p>
         <p>
-          Welcome to my space—part lo-fi cyberpunk terminal and repair bench, part quiet reading nook and writing desk.
-          Scroll through or tap any object in the room.
+          Two connected halves: a lo-fi tech lab and gaming corner beside a calm reading and writing nook.
         </p>
+
+        <!-- Reminder: upload your resume.pdf to the root folder of your GitHub repository -->
+        <div class="hero-actions" aria-label="Recruiter quick links">
+          <a href="./resume.pdf" download class="hero-action-btn primary-action">Download Resume</a>
+          <button type="button" class="hero-action-btn" data-scroll="projects">Projects</button>
+          <a href="mailto:yramaemstyles@gmail.com" class="hero-action-btn">Email</a>
+          <a href="https://github.com/maryli-codes" target="_blank" rel="noopener noreferrer" class="hero-action-btn">GitHub</a>
+        </div>
+
         <button type="button" class="scroll-cue" data-scroll="about">Scroll to explore ↓</button>
       </div>
     </section>
 
+    <!-- 01 ABOUT -->
     <section class="story-section" id="sec-about" data-cam="about">
       <div class="story-card">
         <span class="section-num">01 // About</span>
@@ -122,71 +132,161 @@
       </div>
     </section>
 
+    <!-- 02 SKILLS (Grouped) -->
     <section class="story-section" id="sec-skills" data-cam="skills">
       <div class="story-card cyan-accent">
         <span class="section-num">02 // Skills</span>
         <h2>Tools &amp; Practice</h2>
-        <p>These are the tools and habits I've practiced across coursework, labs, and personal projects:</p>
-        <div class="skills-wrap">
-          <span class="skill-tag">Wireshark (DNS &amp; ICMP packet analysis)</span>
-          <span class="skill-tag">Linux Mint CLI basics</span>
-          <span class="skill-tag">SQL</span>
-          <span class="skill-tag">Power BI</span>
-          <span class="skill-tag">Excel &amp; Google Sheets</span>
-          <span class="skill-tag">PHP / Laravel</span>
-          <span class="skill-tag">Git &amp; GitHub</span>
-          <span class="skill-tag">Canva</span>
-          <span class="skill-tag">SOP writing</span>
+        <div class="skills-groups">
+          <div class="skill-group">
+            <h3>Networking</h3>
+            <div class="skills-wrap">
+              <span class="skill-tag">Wireshark</span>
+              <span class="skill-tag">DNS and ICMP packet analysis</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <h3>Operating Systems</h3>
+            <div class="skills-wrap">
+              <span class="skill-tag">Linux Mint CLI basics</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <h3>Programming and Database</h3>
+            <div class="skills-wrap">
+              <span class="skill-tag">PHP</span>
+              <span class="skill-tag">Laravel</span>
+              <span class="skill-tag">SQL</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <h3>Data</h3>
+            <div class="skills-wrap">
+              <span class="skill-tag">Power BI</span>
+              <span class="skill-tag">Excel</span>
+              <span class="skill-tag">Google Sheets</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <h3>Documentation</h3>
+            <div class="skills-wrap">
+              <span class="skill-tag">SOP writing</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <h3>Tools</h3>
+            <div class="skills-wrap">
+              <span class="skill-tag">Git</span>
+              <span class="skill-tag">GitHub</span>
+              <span class="skill-tag">Canva</span>
+            </div>
+          </div>
         </div>
         <button type="button" class="inline-action-btn" data-open-cli="true">💻 View CLI &amp; Packet Notes</button>
       </div>
     </section>
 
+    <!-- 03 PROJECTS (Expandable Case Studies; Empty Fields Hidden + Comments for Future Edits) -->
     <section class="story-section" id="sec-projects" data-cam="projects">
       <div class="story-card">
         <span class="section-num">03 // Projects</span>
-        <h2>Systems &amp; Architecture Work</h2>
+        <h2>Case Studies</h2>
         <ul class="card-list">
+          <!-- CASE STUDY 1: MPrint -->
           <li class="card-item">
             <div class="card-item-head">
               <strong>MPrint Order &amp; Inventory Management System</strong>
               <span class="card-meta">Capstone 1, 2026</span>
             </div>
-            <p>Scoped requirements and workflows to move a printing business from manual logs to a digital system.</p>
-            <details class="sop-details">
-              <summary>View Workflow / SOP Breakdown</summary>
-              <p><strong>Goal:</strong> Replace manual paper order &amp; inventory tracking with a structured digital process.<br>
-              <strong>Approach:</strong> Documented order intake, job tracking, and stock updates.<br>
-              <strong>Link:</strong> None yet.</p>
+            <details class="case-study">
+              <summary>Open Case Study</summary>
+              <dl class="case-grid">
+                <dt>Problem</dt>
+                <dd>Moving a printing business from manual paper logs to a digital system.</dd>
+                <dt>My role</dt>
+                <dd>Scoped requirements and workflows (Capstone 1, 2026).</dd>
+                <!-- Uncomment and fill in as you complete more details:
+                <dt>Tools</dt><dd></dd>
+                -->
+                <dt>Process</dt>
+                <dd>Documented order intake, job tracking, and stock updates to structure the digital workflow.</dd>
+                <!-- Uncomment when ready:
+                <dt>Challenges</dt><dd></dd>
+                <dt>What I learned</dt><dd></dd>
+                <dt>Outcome</dt><dd></dd>
+                -->
+              </dl>
+              <!-- Add a screenshot later:
+              <img class="case-screenshot" src="./screenshots/mprint.png" alt="MPrint screenshot" loading="lazy" />
+              -->
             </details>
           </li>
+
+          <!-- CASE STUDY 2: AniLink -->
           <li class="card-item">
             <div class="card-item-head">
               <strong>AniLink</strong>
-              <span class="card-meta">Nov 2026 • TOGAF ADM</span>
+              <span class="card-meta">Nov 2026</span>
             </div>
-            <p>Co-developed a TOGAF architecture paper and pitch for a rice farmers' marketplace and delivery app.</p>
-            <details class="sop-details">
-              <summary>View Architecture Breakdown</summary>
-              <p><strong>Goal:</strong> Align marketplace &amp; delivery workflows for rice farmers.<br>
-              <strong>Approach:</strong> Structured business, application, and data layers using TOGAF ADM.<br>
-              <strong>Link:</strong> None yet.</p>
+            <details class="case-study">
+              <summary>Open Case Study</summary>
+              <dl class="case-grid">
+                <dt>Problem</dt>
+                <dd>Aligning marketplace and delivery workflows for a rice farmers' marketplace and delivery app.</dd>
+                <dt>My role</dt>
+                <dd>Co-developed the architecture paper and pitch (Nov 2026).</dd>
+                <dt>Tools</dt>
+                <dd>TOGAF ADM</dd>
+                <dt>Process</dt>
+                <dd>Structured business, application, and data layers using TOGAF ADM.</dd>
+                <!-- Uncomment when ready:
+                <dt>Challenges</dt><dd></dd>
+                <dt>What I learned</dt><dd></dd>
+                <dt>Outcome</dt><dd></dd>
+                -->
+              </dl>
+              <!-- Add a screenshot later:
+              <img class="case-screenshot" src="./screenshots/anilink.png" alt="AniLink screenshot" loading="lazy" />
+              -->
             </details>
           </li>
+
+          <!-- CASE STUDY 3: Tiya's Ledger -->
           <li class="card-item">
             <div class="card-item-head">
               <strong>Tiya's Ledger</strong>
               <span class="card-meta">Google Sheets</span>
             </div>
-            <p>A store credit and inventory tracker.</p>
-            <a class="card-link" href="https://raket.ph/midnightnymph" target="_blank" rel="noopener noreferrer">
-              https://raket.ph/midnightnymph
-            </a>
+            <details class="case-study">
+              <summary>Open Case Study</summary>
+              <dl class="case-grid">
+                <dt>Problem</dt>
+                <dd>Tracking store credit and inventory.</dd>
+                <!-- Uncomment when ready:
+                <dt>My role</dt><dd></dd>
+                -->
+                <dt>Tools</dt>
+                <dd>Google Sheets</dd>
+                <!-- Uncomment when ready:
+                <dt>Process</dt><dd></dd>
+                <dt>Challenges</dt><dd></dd>
+                <dt>What I learned</dt><dd></dd>
+                <dt>Outcome</dt><dd></dd>
+                -->
+              </dl>
+              <a class="card-link" href="https://raket.ph/midnightnymph" target="_blank" rel="noopener noreferrer">
+                View on Raket.ph
+              </a>
+              <!-- Add a screenshot later:
+              <img class="case-screenshot" src="./screenshots/tiyas-ledger.png" alt="Tiya's Ledger screenshot" loading="lazy" />
+              -->
+            </details>
           </li>
         </ul>
       </div>
     </section>
 
+    <!-- 04 CERTIFICATES -->
     <section class="story-section" id="sec-certificates" data-cam="certificates">
       <div class="story-card cyan-accent">
         <span class="section-num">04 // Certificates</span>
@@ -197,42 +297,34 @@
               <strong>Google Cybersecurity Certificate</strong>
               <span class="card-meta">Dec 2026</span>
             </div>
+            <!-- Uncomment when you have a real verification link:
+            <a class="inline-action-btn" href="https://..." target="_blank" rel="noopener noreferrer">Verify Certificate</a>
+            -->
           </li>
           <li class="card-item">
             <div class="card-item-head">
               <strong>Cisco Introduction to Cybersecurity</strong>
               <span class="card-meta">Dec 2026</span>
             </div>
+            <!-- Uncomment when you have a real verification link:
+            <a class="inline-action-btn" href="https://..." target="_blank" rel="noopener noreferrer">Verify Certificate</a>
+            -->
           </li>
           <li class="card-item">
             <div class="card-item-head">
               <strong>TESDA Computer Systems Servicing (CSS) NC II</strong>
               <span class="card-meta">In progress, target early 2027</span>
             </div>
-            <p>Not yet earned—currently preparing on the hardware and repair side.</p>
+            <p>Currently preparing on the hardware and repair bench.</p>
           </li>
         </ul>
-        <p class="muted-note">Verification links: none yet. Tap the wall frames or bench certificate in 3D.</p>
       </div>
     </section>
 
-    <section class="story-section" id="sec-ai" data-cam="ai">
-      <div class="story-card cyan-accent">
-        <span class="section-num">05 // AI</span>
-        <h2>Working With an AI Collaborator</h2>
-        <p>
-          That unnamed hologram projected above my desk represents how I actually work alongside AI tools:
-          as a patient study and thinking partner.
-        </p>
-        <p>
-          I use AI to bounce ideas around, untangle troubleshooting steps, structure documentation, and iterate on code—while keeping my own judgment, facts, and voice at the center of the work.
-        </p>
-      </div>
-    </section>
-
+    <!-- 05 TECH LAB (Moved before AI) -->
     <section class="story-section" id="sec-techlab" data-cam="techlab">
       <div class="story-card">
-        <span class="section-num">06 // Tech Lab</span>
+        <span class="section-num">05 // Tech Lab</span>
         <h2>Servers, Electronics &amp; CSS NC II</h2>
         <p>
           On the tech side of my room sits my small server setup alongside my electronics and repair workbench—where I study hardware servicing, soldering, diagnostics, and Linux Mint CLI basics for TESDA Computer Systems Servicing NC II (in progress, target early 2027).
@@ -241,16 +333,33 @@
       </div>
     </section>
 
+    <!-- 06 AI (Moved after Tech Lab; no "unnamed") -->
+    <section class="story-section" id="sec-ai" data-cam="ai">
+      <div class="story-card cyan-accent">
+        <span class="section-num">06 // AI</span>
+        <h2>Working With an AI Collaborator</h2>
+        <p>
+          The hologram projected above my desk represents how I work alongside AI tools:
+          as a calm study and thinking partner.
+        </p>
+        <p>
+          I use AI to bounce ideas around, untangle troubleshooting steps, structure documentation, and iterate on code—while keeping my own judgment, facts, and voice at the center of the work.
+        </p>
+      </div>
+    </section>
+
+    <!-- 07 GAMING -->
     <section class="story-section" id="sec-gaming" data-cam="gaming">
       <div class="story-card">
         <span class="section-num">07 // Gaming</span>
         <h2>Story-Driven Worlds</h2>
         <p>
-          When I step back from labs, I unwind in my gaming corner. I'm drawn to branching narratives, quiet atmosphere, and moral choices in story-driven games like <em>Detroit: Become Human</em>—not for streaming, just for the stories themselves.
+          When I step back from labs, I unwind in my gaming corner. I'm drawn to branching narratives, quiet atmosphere, and moral choices in story-driven games like <em>Detroit: Become Human</em>.
         </p>
       </div>
     </section>
 
+    <!-- 08 READING -->
     <section class="story-section" id="sec-reading" data-cam="reading">
       <div class="story-card warm-accent">
         <span class="section-num">08 // Reading</span>
@@ -264,6 +373,7 @@
       </div>
     </section>
 
+    <!-- 09 WRITING -->
     <section class="story-section" id="sec-writing" data-cam="writing">
       <div class="story-card warm-accent">
         <span class="section-num">09 // Writing</span>
@@ -277,6 +387,7 @@
       </div>
     </section>
 
+    <!-- 10 ROADMAP -->
     <section class="story-section" id="sec-roadmap" data-cam="roadmap">
       <div class="story-card cyan-accent">
         <span class="section-num">10 // Roadmap</span>
@@ -288,7 +399,7 @@
           </li>
           <li class="card-item">
             <div class="card-item-head"><strong>Early 2027 Target</strong><span class="card-meta">In Progress</span></div>
-            <p>Complete TESDA Computer Systems Servicing (CSS) NC II.</p>
+            <p>TESDA Computer Systems Servicing (CSS) NC II (in progress, target early 2027).</p>
           </li>
           <li class="card-item">
             <div class="card-item-head"><strong>Next Step</strong><span class="card-meta">Seeking OJT</span></div>
@@ -298,6 +409,7 @@
       </div>
     </section>
 
+    <!-- 11 CONTACT -->
     <section class="story-section" id="sec-contact" data-cam="contact">
       <div class="story-card">
         <span class="section-num">11 // Contact</span>
@@ -346,6 +458,7 @@
     </div>
   </div>
 
+  <!-- Plain Text View (Same Exact Order!) -->
   <section class="plain-view" id="plain-view" aria-label="Plain text portfolio">
     <div class="plain-container">
       <div class="plain-header">
@@ -356,6 +469,7 @@
           </p>
         </div>
         <div class="print-hide" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <a href="./resume.pdf" download class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">Download Resume</a>
           <button type="button" class="btn-secondary print-resume-btn">🖨️ Print / Save PDF</button>
           <button type="button" class="btn-primary" id="close-plain-btn">Back to 3D Room</button>
         </div>
@@ -369,16 +483,31 @@
 
       <article class="plain-box">
         <h2>Skills</h2>
-        <div class="skills-wrap">
-          <span class="skill-tag">Wireshark (DNS &amp; ICMP packet analysis)</span>
-          <span class="skill-tag">Linux Mint CLI basics</span>
-          <span class="skill-tag">SQL</span>
-          <span class="skill-tag">Power BI</span>
-          <span class="skill-tag">Excel &amp; Google Sheets</span>
-          <span class="skill-tag">PHP / Laravel</span>
-          <span class="skill-tag">Git &amp; GitHub</span>
-          <span class="skill-tag">Canva</span>
-          <span class="skill-tag">SOP writing</span>
+        <div class="skills-groups">
+          <div class="skill-group">
+            <h3>Networking</h3>
+            <div class="skills-wrap"><span class="skill-tag">Wireshark</span><span class="skill-tag">DNS and ICMP packet analysis</span></div>
+          </div>
+          <div class="skill-group">
+            <h3>Operating Systems</h3>
+            <div class="skills-wrap"><span class="skill-tag">Linux Mint CLI basics</span></div>
+          </div>
+          <div class="skill-group">
+            <h3>Programming and Database</h3>
+            <div class="skills-wrap"><span class="skill-tag">PHP</span><span class="skill-tag">Laravel</span><span class="skill-tag">SQL</span></div>
+          </div>
+          <div class="skill-group">
+            <h3>Data</h3>
+            <div class="skills-wrap"><span class="skill-tag">Power BI</span><span class="skill-tag">Excel</span><span class="skill-tag">Google Sheets</span></div>
+          </div>
+          <div class="skill-group">
+            <h3>Documentation</h3>
+            <div class="skills-wrap"><span class="skill-tag">SOP writing</span></div>
+          </div>
+          <div class="skill-group">
+            <h3>Tools</h3>
+            <div class="skills-wrap"><span class="skill-tag">Git</span><span class="skill-tag">GitHub</span><span class="skill-tag">Canva</span></div>
+          </div>
         </div>
       </article>
 
@@ -387,16 +516,37 @@
         <ul class="card-list">
           <li class="card-item">
             <div class="card-item-head"><strong>MPrint Order &amp; Inventory Management System</strong><span class="card-meta">Capstone 1, 2026</span></div>
-            <p>Scoped requirements and workflows to move a printing business from manual logs to a digital system. Link: none yet.</p>
+            <details class="case-study">
+              <summary>Open Case Study</summary>
+              <dl class="case-grid">
+                <dt>Problem</dt><dd>Moving a printing business from manual paper logs to a digital system.</dd>
+                <dt>My role</dt><dd>Scoped requirements and workflows (Capstone 1, 2026).</dd>
+                <dt>Process</dt><dd>Documented order intake, job tracking, and stock updates to structure the digital workflow.</dd>
+              </dl>
+            </details>
           </li>
           <li class="card-item">
-            <div class="card-item-head"><strong>AniLink</strong><span class="card-meta">Nov 2026 • TOGAF ADM</span></div>
-            <p>Co-developed a TOGAF architecture paper and pitch for a rice farmers' marketplace and delivery app. Link: none yet.</p>
+            <div class="card-item-head"><strong>AniLink</strong><span class="card-meta">Nov 2026</span></div>
+            <details class="case-study">
+              <summary>Open Case Study</summary>
+              <dl class="case-grid">
+                <dt>Problem</dt><dd>Aligning marketplace and delivery workflows for a rice farmers' marketplace and delivery app.</dd>
+                <dt>My role</dt><dd>Co-developed the architecture paper and pitch (Nov 2026).</dd>
+                <dt>Tools</dt><dd>TOGAF ADM</dd>
+                <dt>Process</dt><dd>Structured business, application, and data layers using TOGAF ADM.</dd>
+              </dl>
+            </details>
           </li>
           <li class="card-item">
             <div class="card-item-head"><strong>Tiya's Ledger</strong><span class="card-meta">Google Sheets</span></div>
-            <p>A store credit and inventory tracker.</p>
-            <a class="card-link" href="https://raket.ph/midnightnymph" target="_blank" rel="noopener noreferrer">https://raket.ph/midnightnymph</a>
+            <details class="case-study">
+              <summary>Open Case Study</summary>
+              <dl class="case-grid">
+                <dt>Problem</dt><dd>Tracking store credit and inventory.</dd>
+                <dt>Tools</dt><dd>Google Sheets</dd>
+              </dl>
+              <a class="card-link" href="https://raket.ph/midnightnymph" target="_blank" rel="noopener noreferrer">View on Raket.ph</a>
+            </details>
           </li>
         </ul>
       </article>
@@ -406,31 +556,42 @@
         <ul class="card-list">
           <li class="card-item"><div class="card-item-head"><strong>Google Cybersecurity Certificate</strong><span class="card-meta">Dec 2026</span></div></li>
           <li class="card-item"><div class="card-item-head"><strong>Cisco Introduction to Cybersecurity</strong><span class="card-meta">Dec 2026</span></div></li>
-          <li class="card-item"><div class="card-item-head"><strong>TESDA Computer Systems Servicing (CSS) NC II</strong><span class="card-meta">In progress, target early 2027</span></div><p>Not yet earned.</p></li>
+          <li class="card-item"><div class="card-item-head"><strong>TESDA Computer Systems Servicing (CSS) NC II</strong><span class="card-meta">In progress, target early 2027</span></div><p>Currently preparing on the hardware and repair bench.</p></li>
         </ul>
-        <p class="muted-note">Verification links: none yet.</p>
       </article>
 
       <article class="plain-box">
-        <h2>AI Collaboration &amp; Tech Lab</h2>
-        <p><strong>AI:</strong> I collaborate with AI as a patient study and thinking partner—bouncing ideas around, untangling troubleshooting steps, structuring documentation, and iterating on code while keeping my own judgment, facts, and voice at the center.</p>
-        <p><strong>Tech Lab:</strong> My small server setup and electronics/repair workbench support hands-on practice with hardware servicing, diagnostics, and Linux Mint CLI basics as I work toward TESDA CSS NC II (target early 2027).</p>
+        <h2>Tech Lab</h2>
+        <p>My small server setup and electronics/repair workbench support hands-on practice with hardware servicing, diagnostics, and Linux Mint CLI basics as I work toward TESDA CSS NC II (in progress, target early 2027).</p>
       </article>
 
       <article class="plain-box">
-        <h2>Gaming, Reading &amp; Writing</h2>
-        <p><strong>Gaming:</strong> Story-driven, choice-rich games such as <em>Detroit: Become Human</em> (not a streamer—just here for the stories).</p>
-        <p><strong>Reading:</strong> <em>1984</em> and other dystopian and literary books.</p>
-        <p><strong>Writing:</strong> Completed novel <em>Ang Pagkatuyo ng mga Rosas</em> (Jul 2026); shares creative writing on Wattpad and AO3.</p>
+        <h2>AI</h2>
+        <p>I collaborate with AI as a calm study and thinking partner—bouncing ideas around, untangling troubleshooting steps, structuring documentation, and iterating on code while keeping my own judgment, facts, and voice at the center.</p>
+      </article>
+
+      <article class="plain-box">
+        <h2>Gaming</h2>
+        <p>I unwind with story-driven, choice-rich games such as <em>Detroit: Become Human</em>.</p>
+      </article>
+
+      <article class="plain-box">
+        <h2>Reading</h2>
+        <p>My bookshelves hold <em>1984</em> and other dystopian and literary books.</p>
+      </article>
+
+      <article class="plain-box">
+        <h2>Writing</h2>
+        <p>I completed my novel <em>Ang Pagkatuyo ng mga Rosas</em> in July 2026 and share creative writing on Wattpad and AO3.</p>
       </article>
 
       <article class="plain-box">
         <h2>Roadmap</h2>
-        <p>Completed Google Cybersecurity &amp; Cisco Introduction to Cybersecurity (Dec 2026) → Target TESDA CSS NC II (early 2027) → Seeking OJT in IT support, cybersecurity, or documentation.</p>
+        <p>Completed Google Cybersecurity &amp; Cisco Introduction to Cybersecurity (Dec 2026) → TESDA CSS NC II (in progress, target early 2027) → Seeking OJT in IT support, cybersecurity, or documentation.</p>
       </article>
 
       <article class="plain-box">
-        <h2>Contact (Public Links)</h2>
+        <h2>Contact</h2>
         <ul class="card-list">
           <li class="card-item"><strong>GitHub</strong><a class="card-link" href="https://github.com/maryli-codes" target="_blank" rel="noopener noreferrer">https://github.com/maryli-codes</a></li>
           <li class="card-item">
