@@ -12,7 +12,6 @@ export function buildTechHalf({
   monitorTex,
   scopeTex
 }) {
-  // Base Platform (tintable for Light/Dark mode)
   const baseTrayMat = makeMat('#cbd3de', 0.85, 0.05);
   const baseTray = new THREE.Mesh(
     new RoundedBoxGeometry(9.2, 0.16, 6.2, 3, 0.05),
@@ -23,7 +22,6 @@ export function buildTechHalf({
   registerInteractive(baseTray, 'about', 'Two-Part Workspace');
   dioramaRoot.add(baseTray);
 
-  // Left Floor & Walls (tintable so Light mode is bright and airy!)
   const slateTex = createSlateFloorTexture();
   slateTex.repeat.set(2, 2);
   const leftFloorMat = new THREE.MeshStandardMaterial({
@@ -54,7 +52,6 @@ export function buildTechHalf({
   registerInteractive(sideLeftWall, 'techlab');
   dioramaRoot.add(sideLeftWall);
 
-  // Tasteful LED Strips
   const ledCoveBack = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.03, 0.035), cyanLedMat);
   ledCoveBack.position.set(-2.1, 3.12, -2.48);
   registerInteractive(ledCoveBack, 'techlab');
@@ -70,7 +67,6 @@ export function buildTechHalf({
   registerInteractive(ledBaseBack, 'techlab');
   dioramaRoot.add(ledBaseBack);
 
-  // Main Desk + Underglow
   const deskGroup = new THREE.Group();
   deskGroup.position.set(-1.65, 0, -1.78);
   dioramaRoot.add(deskGroup);
@@ -86,10 +82,10 @@ export function buildTechHalf({
   deskGroup.add(deskTop);
 
   const deskLedMat = cyanLedMat.clone();
-    const deskUnderglow = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.022, 0.025), deskLedMat);
-    deskUnderglow.position.set(0, 0.735, 0.48);
-    registerInteractive(deskUnderglow, 'techlab', null, '', 'toggleDeskLed');
-    deskGroup.add(deskUnderglow);
+  const deskUnderglow = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.022, 0.025), deskLedMat);
+  deskUnderglow.position.set(0, 0.735, 0.48);
+  registerInteractive(deskUnderglow, 'techlab', null, '', 'toggleDeskLed');
+  deskGroup.add(deskUnderglow);
 
   const deskPointLight = new THREE.PointLight('#38e0ff', 0.5, 3.8, 1.7);
   deskPointLight.position.set(0, 0.55, 0.65);
@@ -103,7 +99,6 @@ export function buildTechHalf({
     deskGroup.add(leg);
   });
 
-  // PC Tower & Monitor/Laptop Setup
   const pcGroup = new THREE.Group();
   pcGroup.position.set(0.88, 0.82, -0.1);
   deskGroup.add(pcGroup);
@@ -145,7 +140,6 @@ export function buildTechHalf({
   setupGroup.add(lapScreen);
   registerInteractive(setupGroup, 'projects', 'Workstation & Projects');
 
-  // Keyboard & Mousepad
   const kbGroup = new THREE.Group();
   kbGroup.position.set(0.32, 0.825, 0.24);
   deskGroup.add(kbGroup);
@@ -158,7 +152,6 @@ export function buildTechHalf({
   kbGroup.add(kbGlow);
   registerInteractive(kbGroup, 'skills', 'Tools & Skills');
 
-  // Brewed Coffee Maker & Mug
   const coffeeGroup = new THREE.Group();
   coffeeGroup.position.set(-0.88, 0.82, -0.05);
   deskGroup.add(coffeeGroup);
@@ -200,7 +193,6 @@ export function buildTechHalf({
   }
   registerInteractive(coffeeGroup, 'about', 'Brewed Coffee & Daily Routine');
 
-  // Contact Pad on Main Desk Edge
   const contactPad = new THREE.Group();
   contactPad.position.set(-0.42, 0.83, -1.36);
   dioramaRoot.add(contactPad);
@@ -216,10 +208,9 @@ export function buildTechHalf({
   contactPad.add(padScreen);
   registerInteractive(contactPad, 'contact', 'Contact & Public Links');
 
-  // E-Girl Gamer Avatar in Gaming Chair — TURNED so she is clearly visible!
   const chairRig = new THREE.Group();
   chairRig.position.set(-1.92, 0, -0.96);
-  chairRig.rotation.y = -1.35; // Turned clearly toward center/camera & hologram beside her!
+  chairRig.rotation.y = -1.35;
   dioramaRoot.add(chairRig);
 
   const gChairMat = makeMat('#1f2633', 0.72);
@@ -294,7 +285,7 @@ export function buildTechHalf({
   const headPivot = new THREE.Group();
   headPivot.position.set(0, 0.46, -0.02);
   headPivot.rotation.x = 0.08;
-  headPivot.rotation.y = -0.22; // Slight friendly turn toward camera/viewer!
+  headPivot.rotation.y = -0.22;
   upperBody.add(headPivot);
 
   const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.132, 20, 20), skinMat);
@@ -303,7 +294,6 @@ export function buildTechHalf({
   headMesh.castShadow = true;
   headPivot.add(headMesh);
 
-  // Subtle face features on -Z side so she looks clearly expressive
   const eyeMat = new THREE.MeshBasicMaterial({ color: '#1b141c' });
   [-0.042, 0.042].forEach((ex) => {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), eyeMat);
@@ -355,7 +345,7 @@ export function buildTechHalf({
 
   registerInteractive(chairRig, 'about', 'About Me');
 
-  // Ceiling-Projected Unnamed Hologram Companion — Placed BESIDE Her (not in front!)
+  // Ceiling-Projected Unnamed Hologram Companion
   const ceilingHoloSystem = new THREE.Group();
   ceilingHoloSystem.position.set(-0.78, 0, -1.86);
   dioramaRoot.add(ceilingHoloSystem);
@@ -398,7 +388,7 @@ export function buildTechHalf({
 
   const holoFigure = new THREE.Group();
   holoFigure.position.set(0, 0.85, 0);
-  holoFigure.rotation.y = -1.25; // Turned right beside the laptop, facing her & the laptop screen!
+  holoFigure.rotation.y = -1.25;
   ceilingHoloSystem.add(holoFigure);
 
   function addHoloMesh(geo, pos, rot = [0, 0, 0], scale = [1, 1, 1], parent = holoFigure) {
@@ -466,7 +456,7 @@ export function buildTechHalf({
   });
   registerInteractive(serverGroup, 'techlab', 'Home Server Setup');
 
-  // TESDA CSS NC II Electronics & Repair Bench — WITH CLEAR STURDY LEGS ON THE FLOOR!
+  // TESDA CSS NC II Electronics & Repair Bench with Sturdy Legs
   const benchGroup = new THREE.Group();
   benchGroup.position.set(-3.45, 0, -0.05);
   dioramaRoot.add(benchGroup);
@@ -477,7 +467,6 @@ export function buildTechHalf({
   benchTop.receiveShadow = true;
   benchGroup.add(benchTop);
 
-  // Sturdy brushed-steel legs with visible footpads standing firmly at y = 0 + lower crossbar frame!
   const benchLegMat = makeMat('#738091', 0.42, 0.65);
   const footMat = makeMat('#252d38', 0.7);
   [[-0.38, -0.74], [0.38, -0.74], [-0.38, 0.74], [0.38, 0.74]].forEach(([x, z]) => {
@@ -492,7 +481,6 @@ export function buildTechHalf({
     benchGroup.add(foot);
   });
 
-  // Lower crossbars connecting the legs so the frame reads cleanly
   [-0.74, 0.74].forEach((z) => {
     const barX = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.045, 0.045), benchLegMat);
     barX.position.set(0, 0.18, z);
@@ -542,7 +530,7 @@ export function buildTechHalf({
 
   registerInteractive(benchGroup, 'techlab', 'TESDA CSS NC II Electronics & Repair Bench');
 
-  // TESDA CSS NC II Plaque (Larger & Darker High-Contrast Text!)
+  // TESDA CSS NC II Plaque
   const tesdaPlaque = new THREE.Group();
   tesdaPlaque.position.set(-4.08, 2.1, -0.05);
   tesdaPlaque.rotation.y = Math.PI / 2;
@@ -566,7 +554,7 @@ export function buildTechHalf({
   tesdaPlaque.add(tFace);
   registerInteractive(tesdaPlaque, 'certificates', 'TESDA CSS NC II (In Progress, Target Early 2027)');
 
-  // Gaming Corner (Shifted slightly forward-right so bench legs stay visible!)
+  // Gaming Corner
   const gamingCorner = new THREE.Group();
   gamingCorner.position.set(-1.75, 0, 1.92);
   dioramaRoot.add(gamingCorner);
@@ -620,7 +608,7 @@ export function buildTechHalf({
 
   registerInteractive(gamingCorner, 'gaming', 'Gaming Corner — Detroit: Become Human');
 
-  // Wall Certificates (Larger & Darker High-Contrast Text!) + Roadmap Board
+  // Wall Certificates + Roadmap Board
   function addWallCert(x, y, z, titleLines, subText, accentHex, modalTitle) {
     const grp = new THREE.Group();
     grp.position.set(x, y, z);
