@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function createTextPlaqueTexture(topTag, titleLines, subText, bgHex = '#141c28', accentHex = '#38e0ff') {
+export function createTextPlaqueTexture(topTag, titleLines, subText, bgHex = '#141c28', accentHex = '#38e0ff', isCert = false) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 360;
@@ -9,21 +9,23 @@ export function createTextPlaqueTexture(topTag, titleLines, subText, bgHex = '#1
   ctx.fillStyle = bgHex;
   ctx.fillRect(0, 0, 512, 360);
   ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 8;
+  ctx.lineWidth = isCert ? 10 : 8;
   ctx.strokeRect(16, 16, 480, 328);
 
-  ctx.fillStyle = accentHex;
-  ctx.font = 'bold 20px monospace';
+  const isLightPaper = bgHex === '#fff9ee' || bgHex === '#fffaf0';
+
+  ctx.fillStyle = isCert ? '#1c1410' : accentHex;
+  ctx.font = isCert ? 'bold 24px monospace' : 'bold 20px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(topTag, 256, 74);
+  ctx.fillText(topTag, 256, isCert ? 72 : 74);
 
-  ctx.fillStyle = bgHex === '#fff9ee' ? '#241b16' : '#ffffff';
-  ctx.font = 'bold 26px system-ui, sans-serif';
-  titleLines.forEach((line, i) => ctx.fillText(line, 256, 152 + i * 36));
+  ctx.fillStyle = isLightPaper ? '#0e0907' : '#ffffff';
+  ctx.font = isCert ? 'bold 34px system-ui, sans-serif' : 'bold 26px system-ui, sans-serif';
+  titleLines.forEach((line, i) => ctx.fillText(line, 256, (isCert ? 154 : 152) + i * (isCert ? 42 : 36)));
 
-  ctx.fillStyle = bgHex === '#fff9ee' ? '#7a4b2a' : '#b8d4e3';
-  ctx.font = 'bold 20px monospace';
-  ctx.fillText(subText, 256, 282);
+  ctx.fillStyle = isLightPaper ? '#1a120d' : '#b8d4e3';
+  ctx.font = isCert ? 'bold 24px monospace' : 'bold 20px monospace';
+  ctx.fillText(subText, 256, isCert ? 292 : 282);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -62,15 +64,16 @@ export function createWoodPlankTexture(baseHex, grainHex) {
   return tex;
 }
 
+// Neutral light base so Light/Dark material.color tinting works cleanly in both modes
 export function createSlateFloorTexture() {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d');
 
-  ctx.fillStyle = '#252b36';
+  ctx.fillStyle = '#e8edf2';
   ctx.fillRect(0, 0, 512, 512);
-  ctx.strokeStyle = 'rgba(10,14,20,0.5)';
+  ctx.strokeStyle = 'rgba(40,55,75,0.22)';
   ctx.lineWidth = 3;
   for (let p = 128; p < 512; p += 128) {
     ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
