@@ -175,6 +175,8 @@ export function buildWritingHalf({
 
   registerInteractive(writingDesk, 'writing', 'Writing Desk — Ang Pagkatuyo ng mga Rosas');
 
+  registerInteractive(vLampGroup, 'writing', null, '', 'toggleWritingLamp');
+
   // Wooden Bookshelves + Shelf Lights + "1984" Text-Only Plaque
   const bookshelf = new THREE.Group();
   bookshelf.position.set(3.55, 0, -2.05);
@@ -288,5 +290,5 @@ export function buildWritingHalf({
 
   registerInteractive(nookGroup, 'reading', 'Cozy Reading Nook');
 
-  return { skyMat, curtains, writingWarmLight };
+  return { skyMat, curtains, writingWarmLight, vShadeMat };
 }
