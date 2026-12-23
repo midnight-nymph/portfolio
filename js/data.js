@@ -5,6 +5,39 @@ export const SECTION_ORDER = [
   'techlab', 'gaming', 'reading', 'writing', 'roadmap', 'contact'
 ];
 
+export const AI_NOTES = [
+  'Study habit: Ask AI to explain why a packet check failed before jumping to conclusions.',
+  'Documentation workflow: Turn rough troubleshooting steps into a clean, repeatable SOP.',
+  'Code review: Use AI to brainstorm options, then verify every line and keep the final judgment human.',
+  'Systems thinking: Connect hardware servicing (CSS NC II) with software & network fundamentals.'
+];
+
+export const CLI_LAB_HTML = `
+  <p>Sample study &amp; troubleshooting commands practiced in <strong>Linux Mint CLI</strong> and <strong>Wireshark</strong>:</p>
+  <div class="cli-terminal">
+    <div><span class="cli-cmd">$ ip addr</span> <span class="cli-note"># verify local interface &amp; IP assignment</span></div>
+    <div><span class="cli-cmd">$ ping -c 4 8.8.8.8</span> <span class="cli-note"># test ICMP reachability</span></div>
+    <div><span class="cli-cmd">$ dig example.com</span> <span class="cli-note"># check DNS resolution before blaming firewall</span></div>
+    <div><span class="cli-cmd">$ ls -la ~/notes/sop</span> <span class="cli-note"># review permissions &amp; documentation files</span></div>
+    <div style="margin-top:0.5rem;"><span class="cli-cmd">Wireshark filters:</span> dns.qry.name || icmp.type == 8</div>
+  </div>
+`;
+
+export const HIGHLIGHT_TARGETS = {
+  hero: null,
+  about: new THREE.Vector3(-1.92, 0.02, -0.96),
+  skills: new THREE.Vector3(-1.33, 0.02, -1.54),
+  projects: new THREE.Vector3(-1.65, 0.02, -1.78),
+  certificates: new THREE.Vector3(-1.64, 0.02, -2.0),
+  ai: new THREE.Vector3(-0.78, 0.02, -1.86),
+  techlab: new THREE.Vector3(-3.45, 0.02, -0.05),
+  gaming: new THREE.Vector3(-1.75, 0.02, 1.92),
+  reading: new THREE.Vector3(3.05, 0.02, -0.3),
+  writing: new THREE.Vector3(1.55, 0.02, -1.78),
+  roadmap: new THREE.Vector3(0.18, 0.02, -2.1),
+  contact: new THREE.Vector3(-0.42, 0.02, -1.36)
+};
+
 export const SECTION_DATA = {
   about: {
     badge: '01 // About',
@@ -15,6 +48,7 @@ export const SECTION_DATA = {
   skills: {
     badge: '02 // Skills',
     title: 'Tools & Practice',
+    extraAction: { label: '💻 Packet & CLI Notes', type: 'openCli' },
     html: `<p>Tools practiced across coursework, packet labs, and projects:</p>
            <div class="skills-wrap">
              <span class="skill-tag">Wireshark (DNS &amp; ICMP)</span>
@@ -32,9 +66,21 @@ export const SECTION_DATA = {
     badge: '03 // Projects',
     title: 'Systems & Architecture Work',
     html: `<ul class="card-list">
-            <li class="card-item"><strong>MPrint Order &amp; Inventory Management System (Capstone 1, 2026)</strong><p>Scoped requirements and workflows to move a printing business from manual logs to a digital system. Link: none yet.</p></li>
-            <li class="card-item"><strong>AniLink (Nov 2026 • TOGAF ADM)</strong><p>Co-developed a TOGAF architecture paper and pitch for a rice farmers' marketplace and delivery app. Link: none yet.</p></li>
-            <li class="card-item"><strong>Tiya's Ledger (Google Sheets)</strong><p>Store credit and inventory tracker.</p><a class="card-link" href="https://raket.ph/midnightnymph" target="_blank" rel="noopener noreferrer">https://raket.ph/midnightnymph</a></li>
+            <li class="card-item">
+              <strong>MPrint Order &amp; Inventory Management System (Capstone 1, 2026)</strong>
+              <p>Scoped requirements and workflows to move a printing business from manual logs to a digital system.</p>
+              <details class="sop-details"><summary>Workflow Breakdown</summary><p><strong>Goal:</strong> Digitalize order &amp; stock logs. <strong>Link:</strong> None yet.</p></details>
+            </li>
+            <li class="card-item">
+              <strong>AniLink (Nov 2026 • TOGAF ADM)</strong>
+              <p>Co-developed a TOGAF architecture paper and pitch for a rice farmers' marketplace and delivery app.</p>
+              <details class="sop-details"><summary>Architecture Breakdown</summary><p><strong>Approach:</strong> TOGAF ADM layers for marketplace &amp; delivery. <strong>Link:</strong> None yet.</p></details>
+            </li>
+            <li class="card-item">
+              <strong>Tiya's Ledger (Google Sheets)</strong>
+              <p>Store credit and inventory tracker.</p>
+              <a class="card-link" href="https://raket.ph/midnightnymph" target="_blank" rel="noopener noreferrer">https://raket.ph/midnightnymph</a>
+            </li>
            </ul>`
   },
   certificates: {
@@ -49,12 +95,15 @@ export const SECTION_DATA = {
   ai: {
     badge: '05 // AI',
     title: 'Working With an AI Collaborator',
+    extraAction: { label: '💬 Next AI Note', type: 'cycleAi' },
     html: `<p>That unnamed hologram projected from above my desk represents how I work alongside AI tools: as a patient study and thinking partner.</p>
-           <p>I use AI to bounce ideas around, untangle troubleshooting steps, structure documentation, and iterate on code—keeping my own judgment, facts, and voice at the center.</p>`
+           <p>I use AI to bounce ideas around, untangle troubleshooting steps, structure documentation, and iterate on code—keeping my own judgment, facts, and voice at the center.</p>
+           <div class="card-item" id="ai-note-box" style="margin-top:0.75rem;"><strong>Note:</strong> ${AI_NOTES[0]}</div>`
   },
   techlab: {
     badge: '06 // Tech Lab',
     title: 'Servers, Soldering & TESDA CSS NC II',
+    extraAction: { label: '💻 Sample CLI & Packet Lab', type: 'openCli' },
     html: `<p>My small server setup and electronics repair bench are where I practice hardware servicing, soldering, diagnostics, and Linux Mint CLI basics while working toward TESDA Computer Systems Servicing NC II (in progress, target early 2027).</p>`
   },
   gaming: {
@@ -70,7 +119,11 @@ export const SECTION_DATA = {
   writing: {
     badge: '09 // Writing',
     title: 'Creative Writing & Novels',
-    html: `<p>I completed my novel <em>Ang Pagkatuyo ng mga Rosas</em> in July 2026 and share creative writing on Wattpad and AO3. Writing keeps both my creative soul and my technical documentation sharp.</p>`
+    html: `<p>I completed my novel <em>Ang Pagkatuyo ng mga Rosas</em> in July 2026 and share creative writing on Wattpad and AO3.</p>
+           <div class="card-item" style="margin-top:0.6rem;">
+             <strong>Ang Pagkatuyo ng mga Rosas (Completed Jul 2026)</strong>
+             <p>Shared on Wattpad and AO3. Public story links and synopsis can be added here whenever ready.</p>
+           </div>`
   },
   roadmap: {
     badge: '10 // Roadmap',
@@ -82,6 +135,7 @@ export const SECTION_DATA = {
   contact: {
     badge: '11 // Contact',
     title: 'Public Links',
+    extraAction: { label: '📋 Copy Email', type: 'copyEmail' },
     html: `<ul class="card-list">
             <li class="card-item"><strong>GitHub:</strong> <a class="card-link" href="https://github.com/maryli-codes" target="_blank" rel="noopener noreferrer">https://github.com/maryli-codes</a></li>
             <li class="card-item"><strong>Email:</strong> <a class="card-link" href="mailto:yramaemstyles@gmail.com">yramaemstyles@gmail.com</a></li>
