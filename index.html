@@ -4,9 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mary Mae T. Tuhoy — Portfolio</title>
+
+  <!-- Social Preview (Open Graph) & Inline SVG Favicon -->
+  <meta name="description" content="3D virtual room portfolio of Mary Mae T. Tuhoy — BS Information Systems student in Butuan City focusing on cybersecurity, networking, documentation, and creative writing." />
+  <meta property="og:title" content="Mary Mae T. Tuhoy — Interactive 3D Portfolio" />
+  <meta property="og:description" content="BS Information Systems Student | Aspiring Cybersecurity Analyst. Explore my tech lab, credentials, projects, and writing corner." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101524'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='28' fill='%2338e0ff'%3EMM%3C/text%3E%3C/svg%3E" />
+
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
+
+  <!-- Smooth Loading Fade-In Overlay -->
+  <div class="loading-overlay" id="loading-overlay" aria-hidden="true">
+    <div class="loading-box">
+      <div class="loading-spinner"></div>
+      <p>Preparing 3D Workspace...</p>
+    </div>
+  </div>
 
   <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
 
@@ -15,19 +32,40 @@
     <div class="top-row">
       <div class="brand">Mary Mae T. Tuhoy</div>
       <div class="utility-controls">
-        <div class="music-bar" aria-label="Lo-fi background music controls">
-          <button type="button" class="nav-btn" id="music-toggle" aria-pressed="false">🎵 Play Lo-Fi</button>
-          <input type="range" id="music-volume" class="music-vol" min="0" max="1" step="0.05" value="0.35" aria-label="Music volume" />
+        <div class="music-bar" aria-label="Lo-fi music and rain ambience controls">
+          <button type="button" class="nav-btn" id="music-toggle" aria-pressed="false">🎵 Lo-Fi</button>
+          <button type="button" class="nav-btn" id="rain-toggle" aria-pressed="false">🌧️ Rain</button>
+          <input type="range" id="music-volume" class="music-vol" min="0" max="1" step="0.05" value="0.35" aria-label="Audio volume" />
         </div>
+
         <div class="narrator-bar" id="narrator-bar" aria-label="Hologram narration controls">
           <button type="button" class="nav-btn" id="narrate-btn">🎙️ Narrate</button>
+          <button type="button" class="nav-btn" id="tour-btn" aria-pressed="false">🧭 Tour</button>
           <button type="button" class="nav-btn" id="narrate-pause-btn" hidden>⏸ Pause</button>
           <button type="button" class="nav-btn" id="narrate-stop-btn" hidden>⏹ Stop</button>
+          <button type="button" class="nav-btn" id="narrate-settings-btn" aria-expanded="false" aria-label="Voice and speed settings">⚙️</button>
         </div>
+
         <button type="button" class="nav-btn outline-btn" id="theme-toggle">🌙 Dark Mode</button>
         <button type="button" class="nav-btn outline-btn" id="explore-toggle">Explore 3D</button>
         <button type="button" class="nav-btn pill-active" id="plain-toggle">Plain Text</button>
       </div>
+    </div>
+
+    <!-- Compact Voice & Speed Settings Popover -->
+    <div class="narrator-popover" id="narrator-popover" hidden>
+      <label>
+        Voice:
+        <select id="narrate-voice"></select>
+      </label>
+      <label>
+        Speed:
+        <select id="narrate-rate">
+          <option value="0.88">0.9x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.15">1.15x</option>
+        </select>
+      </label>
     </div>
 
     <nav class="section-nav" aria-label="Portfolio sections">
@@ -51,10 +89,14 @@
     <span id="captions-text"></span>
   </div>
 
+  <!-- Quick Feedback Toast -->
+  <div class="cozy-toast" id="cozy-toast" role="status" aria-live="polite"></div>
+
   <main id="scene-container" aria-label="Interactive 3D two-part portfolio room"></main>
 
   <!-- Scroll-Driven Story Overlay -->
   <div class="story-wrapper" id="story-wrapper">
+    <!-- 00 HERO -->
     <section class="story-section hero-section" id="sec-hero" data-cam="hero">
       <div class="story-card hero-card">
         <span class="section-num">00 // Two Halves of One Room</span>
@@ -62,12 +104,13 @@
         <p class="headline-role">BS Information Systems Student | Aspiring Cybersecurity Analyst</p>
         <p>
           Welcome to my space—part lo-fi cyberpunk terminal and repair bench, part quiet reading nook and writing desk.
-          Scroll through to walk from my hardware and security corner to my books and stories, or tap any object in the room.
+          Scroll through or tap any object in the room.
         </p>
         <button type="button" class="scroll-cue" data-scroll="about">Scroll to explore ↓</button>
       </div>
     </section>
 
+    <!-- 01 ABOUT -->
     <section class="story-section" id="sec-about" data-cam="about">
       <div class="story-card">
         <span class="section-num">01 // About</span>
@@ -83,6 +126,7 @@
       </div>
     </section>
 
+    <!-- 02 SKILLS -->
     <section class="story-section" id="sec-skills" data-cam="skills">
       <div class="story-card cyan-accent">
         <span class="section-num">02 // Skills</span>
@@ -99,9 +143,11 @@
           <span class="skill-tag">Canva</span>
           <span class="skill-tag">SOP writing</span>
         </div>
+        <button type="button" class="inline-action-btn" data-open-cli="true">💻 View CLI &amp; Packet Notes</button>
       </div>
     </section>
 
+    <!-- 03 PROJECTS -->
     <section class="story-section" id="sec-projects" data-cam="projects">
       <div class="story-card">
         <span class="section-num">03 // Projects</span>
@@ -113,7 +159,12 @@
               <span class="card-meta">Capstone 1, 2026</span>
             </div>
             <p>Scoped requirements and workflows to move a printing business from manual logs to a digital system.</p>
-            <p class="muted-note">Link: none yet</p>
+            <details class="sop-details">
+              <summary>View Workflow / SOP Breakdown</summary>
+              <p><strong>Goal:</strong> Replace manual paper order &amp; inventory tracking with a structured digital process.<br>
+              <strong>Approach:</strong> Documented order intake, job tracking, and stock updates.<br>
+              <strong>Link:</strong> None yet.</p>
+            </details>
           </li>
           <li class="card-item">
             <div class="card-item-head">
@@ -121,7 +172,12 @@
               <span class="card-meta">Nov 2026 • TOGAF ADM</span>
             </div>
             <p>Co-developed a TOGAF architecture paper and pitch for a rice farmers' marketplace and delivery app.</p>
-            <p class="muted-note">Link: none yet</p>
+            <details class="sop-details">
+              <summary>View Architecture Breakdown</summary>
+              <p><strong>Goal:</strong> Align marketplace &amp; delivery workflows for rice farmers.<br>
+              <strong>Approach:</strong> Structured business, application, and data layers using TOGAF ADM.<br>
+              <strong>Link:</strong> None yet.</p>
+            </details>
           </li>
           <li class="card-item">
             <div class="card-item-head">
@@ -137,6 +193,7 @@
       </div>
     </section>
 
+    <!-- 04 CERTIFICATES -->
     <section class="story-section" id="sec-certificates" data-cam="certificates">
       <div class="story-card cyan-accent">
         <span class="section-num">04 // Certificates</span>
@@ -166,6 +223,7 @@
       </div>
     </section>
 
+    <!-- 05 AI -->
     <section class="story-section" id="sec-ai" data-cam="ai">
       <div class="story-card cyan-accent">
         <span class="section-num">05 // AI</span>
@@ -180,6 +238,7 @@
       </div>
     </section>
 
+    <!-- 06 TECH LAB -->
     <section class="story-section" id="sec-techlab" data-cam="techlab">
       <div class="story-card">
         <span class="section-num">06 // Tech Lab</span>
@@ -187,12 +246,11 @@
         <p>
           On the tech side of my room sits my small server setup alongside my electronics and repair workbench—where I study hardware servicing, soldering, diagnostics, and Linux Mint CLI basics for TESDA Computer Systems Servicing NC II (in progress, target early 2027).
         </p>
-        <p>
-          I care about understanding how systems work underneath, fixing what can be maintained, and documenting every step clearly.
-        </p>
+        <button type="button" class="inline-action-btn" data-open-cli="true">💻 Open Sample CLI &amp; Packet Lab</button>
       </div>
     </section>
 
+    <!-- 07 GAMING -->
     <section class="story-section" id="sec-gaming" data-cam="gaming">
       <div class="story-card">
         <span class="section-num">07 // Gaming</span>
@@ -203,6 +261,7 @@
       </div>
     </section>
 
+    <!-- 08 READING -->
     <section class="story-section" id="sec-reading" data-cam="reading">
       <div class="story-card warm-accent">
         <span class="section-num">08 // Reading</span>
@@ -216,6 +275,7 @@
       </div>
     </section>
 
+    <!-- 09 WRITING -->
     <section class="story-section" id="sec-writing" data-cam="writing">
       <div class="story-card warm-accent">
         <span class="section-num">09 // Writing</span>
@@ -229,6 +289,7 @@
       </div>
     </section>
 
+    <!-- 10 ROADMAP -->
     <section class="story-section" id="sec-roadmap" data-cam="roadmap">
       <div class="story-card cyan-accent">
         <span class="section-num">10 // Roadmap</span>
@@ -250,6 +311,7 @@
       </div>
     </section>
 
+    <!-- 11 CONTACT -->
     <section class="story-section" id="sec-contact" data-cam="contact">
       <div class="story-card">
         <span class="section-num">11 // Contact</span>
@@ -264,7 +326,10 @@
           </li>
           <li class="card-item">
             <strong>Email</strong>
-            <a class="card-link" href="mailto:yramaemstyles@gmail.com">yramaemstyles@gmail.com</a>
+            <div class="email-row">
+              <a class="card-link" href="mailto:yramaemstyles@gmail.com">yramaemstyles@gmail.com</a>
+              <button type="button" class="inline-action-btn copy-email-btn">📋 Copy Email</button>
+            </div>
           </li>
           <li class="card-item">
             <strong>Raket.ph</strong>
@@ -273,12 +338,13 @@
             </a>
           </li>
         </ul>
+        <button type="button" class="inline-action-btn print-resume-btn">🖨️ Print / Save Resume PDF</button>
       </div>
     </section>
   </div>
 
   <div class="explore-banner" id="explore-banner">
-    <span>Drag to orbit • Pinch/scroll to zoom • Tap ANY object in either half of the room</span>
+    <span>Drag to orbit • Pinch/scroll to zoom • Tap objects, desk LED, or vintage lamp</span>
   </div>
 
   <!-- Interactive Modal -->
@@ -288,23 +354,27 @@
       <h3 id="modal-title">Title</h3>
       <div class="modal-body" id="modal-body"></div>
       <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="modal-extra-btn" hidden>Action</button>
         <button type="button" class="btn-secondary" id="modal-jump-btn">Jump to Section</button>
         <button type="button" class="btn-primary" id="close-modal-btn">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- Accessible Plain Text View -->
+  <!-- Accessible Plain Text View (Also powers clean Printable Resume!) -->
   <section class="plain-view" id="plain-view" aria-label="Plain text portfolio">
     <div class="plain-container">
       <div class="plain-header">
         <div>
           <h1>Mary Mae T. Tuhoy</h1>
           <p style="color: var(--accent); font-weight: 700; margin-top: 0.2rem;">
-            BS Information Systems Student | Aspiring Cybersecurity Analyst
+            BS Information Systems Student | Aspiring Cybersecurity Analyst • Butuan City
           </p>
         </div>
-        <button type="button" class="btn-primary" id="close-plain-btn">Back to 3D Room</button>
+        <div class="print-hide" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary print-resume-btn">🖨️ Print / Save PDF</button>
+          <button type="button" class="btn-primary" id="close-plain-btn">Back to 3D Room</button>
+        </div>
       </div>
 
       <article class="plain-box">
@@ -358,28 +428,16 @@
       </article>
 
       <article class="plain-box">
-        <h2>AI</h2>
-        <p>I collaborate with AI as a patient study and thinking partner—bouncing ideas around, untangling troubleshooting steps, structuring documentation, and iterating on code while keeping my own judgment, facts, and voice at the center.</p>
+        <h2>AI Collaboration &amp; Tech Lab</h2>
+        <p><strong>AI:</strong> I collaborate with AI as a patient study and thinking partner—bouncing ideas around, untangling troubleshooting steps, structuring documentation, and iterating on code while keeping my own judgment, facts, and voice at the center.</p>
+        <p><strong>Tech Lab:</strong> My small server setup and electronics/repair workbench support hands-on practice with hardware servicing, diagnostics, and Linux Mint CLI basics as I work toward TESDA CSS NC II (target early 2027).</p>
       </article>
 
       <article class="plain-box">
-        <h2>Tech Lab</h2>
-        <p>My small server setup and electronics/repair workbench support hands-on practice with hardware servicing, diagnostics, and Linux Mint CLI basics as I work toward TESDA CSS NC II (target early 2027).</p>
-      </article>
-
-      <article class="plain-box">
-        <h2>Gaming</h2>
-        <p>I enjoy story-driven, choice-rich games such as <em>Detroit: Become Human</em> in my downtime (not a streamer—just here for the stories).</p>
-      </article>
-
-      <article class="plain-box">
-        <h2>Reading</h2>
-        <p>My bookshelves hold <em>1984</em> and other dystopian and literary books that keep me curious about memory, privacy, and how technology shapes human lives.</p>
-      </article>
-
-      <article class="plain-box">
-        <h2>Writing</h2>
-        <p>I completed my novel <em>Ang Pagkatuyo ng mga Rosas</em> in July 2026 and share creative writing on Wattpad and AO3.</p>
+        <h2>Gaming, Reading &amp; Writing</h2>
+        <p><strong>Gaming:</strong> Story-driven, choice-rich games such as <em>Detroit: Become Human</em> (not a streamer—just here for the stories).</p>
+        <p><strong>Reading:</strong> <em>1984</em> and other dystopian and literary books.</p>
+        <p><strong>Writing:</strong> Completed novel <em>Ang Pagkatuyo ng mga Rosas</em> (Jul 2026); shares creative writing on Wattpad and AO3.</p>
       </article>
 
       <article class="plain-box">
@@ -391,7 +449,13 @@
         <h2>Contact (Public Links)</h2>
         <ul class="card-list">
           <li class="card-item"><strong>GitHub</strong><a class="card-link" href="https://github.com/maryli-codes" target="_blank" rel="noopener noreferrer">https://github.com/maryli-codes</a></li>
-          <li class="card-item"><strong>Email</strong><a class="card-link" href="mailto:yramaemstyles@gmail.com">yramaemstyles@gmail.com</a></li>
+          <li class="card-item">
+            <strong>Email</strong>
+            <div class="email-row">
+              <a class="card-link" href="mailto:yramaemstyles@gmail.com">yramaemstyles@gmail.com</a>
+              <button type="button" class="inline-action-btn print-hide copy-email-btn">📋 Copy Email</button>
+            </div>
+          </li>
           <li class="card-item"><strong>Raket.ph</strong><a class="card-link" href="https://raket.ph/midnightnymph" target="_blank" rel="noopener noreferrer">https://raket.ph/midnightnymph</a></li>
         </ul>
       </article>
@@ -400,6 +464,7 @@
 
   <noscript>
     <style>
+      .loading-overlay { display: none !important; }
       .plain-view { display: block !important; }
       .story-wrapper, .topbar, .progress-track { display: none !important; }
     </style>
