@@ -521,6 +521,64 @@ body.free-explore .explore-banner {
   padding: 6.5rem 1.2rem 3rem;
 }
 
+/* =========================================
+   Narrator Controls & Live Captions
+   ========================================= */
+.narrator-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  background: var(--tag-bg);
+  border: 1px solid var(--card-border);
+}
+
+.narrator-bar[hidden],
+.captions-bar[hidden] {
+  display: none !important;
+}
+
+.captions-bar {
+  position: fixed;
+  top: 6.1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  width: min(640px, calc(100vw - 1.5rem));
+  padding: 0.6rem 1rem;
+  border-radius: 12px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--card-border);
+  border-left: 4px solid var(--accent-2);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.captions-tag {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-2);
+  margin-right: 0.45rem;
+}
+
+@media (max-width: 768px) {
+  .captions-bar {
+    top: 7.2rem;
+    font-size: 0.84rem;
+    padding: 0.5rem 0.85rem;
+  }
+}
+
 .plain-view.open {
   display: block;
 }
