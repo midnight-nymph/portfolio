@@ -86,9 +86,9 @@ export function buildTechHalf({
   deskGroup.add(deskTop);
 
   const deskUnderglow = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.022, 0.025), cyanLedMat);
-  deskUnderglow.position.set(0, 0.735, 0.48);
-  registerInteractive(deskUnderglow, 'techlab');
-  deskGroup.add(deskUnderglow);
+    deskUnderglow.position.set(0, 0.735, 0.48);
+    registerInteractive(deskUnderglow, 'techlab');
+    deskGroup.add(deskUnderglow);
 
   const deskPointLight = new THREE.PointLight('#38e0ff', 0.5, 3.8, 1.7);
   deskPointLight.position.set(0, 0.55, 0.65);
