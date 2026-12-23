@@ -8,6 +8,8 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
   const popover = document.getElementById('narrator-popover');
   const voiceSelect = document.getElementById('narrate-voice');
   const rateSelect = document.getElementById('narrate-rate');
+  const testBtn = document.getElementById('narrate-test-btn');
+  const voiceStatus = document.getElementById('narrate-voice-status');
   const captionsBar = document.getElementById('captions-bar');
   const captionsText = document.getElementById('captions-text');
 
@@ -30,17 +32,26 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
   let activeSection = null;
   let activeUtterance = null;
   let cachedVoices = [];
+  let startWatchdog = null;
+  let captionTimer = null;
+  let captionsOnlyMode = false;
 
   function populateVoices() {
     cachedVoices = synth.getVoices();
+    if (voiceStatus) {
+      voiceStatus.textContent = cachedVoices.length
+        ? `${cachedVoices.length} voice${cachedVoices.length === 1 ? '' : 's'} ready`
+        : '0 OS voices found';
+    }
     if (!voiceSelect) return;
+
     const prev = voiceSelect.value;
-    voiceSelect.innerHTML = '<option value="">Device Default</option>';
-    const englishFirst = [
+    voiceSelect.innerHTML = '<option value="">System Default</option>';
+    const ordered = [
       ...cachedVoices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('en')),
       ...cachedVoices.filter((v) => !v.lang || !v.lang.toLowerCase().startsWith('en'))
     ];
-    englishFirst.forEach((v) => {
+    ordered.forEach((v) => {
       const opt = document.createElement('option');
       opt.value = v.name;
       opt.textContent = `${v.name} (${v.lang})`;
@@ -54,16 +65,9 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
     synth.addEventListener('voiceschanged', populateVoices);
   }
 
-  function pickVoice() {
-    if (voiceSelect && voiceSelect.value) {
-      const chosen = cachedVoices.find((v) => v.name === voiceSelect.value);
-      if (chosen) return chosen;
-    }
-    return (
-      cachedVoices.find((v) => v.default && v.lang.toLowerCase().startsWith('en')) ||
-      cachedVoices.find((v) => v.localService && v.lang.toLowerCase().startsWith('en')) ||
-      null
-    );
+  function clearTimers() {
+    clearTimeout(startWatchdog);
+    clearTimeout(captionTimer);
   }
 
   function setTalkVisuals(active) {
@@ -150,41 +154,66 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
 
   function stopNarration() {
     sessionId++;
+    clearTimers();
     state = 'idle';
     tourActive = false;
+    captionsOnlyMode = false;
     sentences = [];
     sentenceIdx = 0;
     activeUtterance = null;
-    if (synth.speaking || synth.pending || synth.paused) synth.cancel();
+    try { synth.cancel(); } catch {}
     setTalkVisuals(false);
     updateUI();
   }
 
+  function handleSectionFinished(currentSession) {
+    if (currentSession !== sessionId) return;
+    if (tourActive && activeSection) {
+      const all = Array.from(document.querySelectorAll('.story-section'));
+      const nextIdx = all.indexOf(activeSection) + 1;
+      if (nextIdx > 0 && nextIdx < all.length) {
+        const nextSec = all[nextIdx];
+        setTalkVisuals(false);
+        captionsText.textContent = 'Moving to next section...';
+        nextSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        captionTimer = setTimeout(() => {
+          if (currentSession === sessionId && tourActive && state === 'speaking') {
+            startSection(nextSec, true);
+          }
+        }, 1150);
+        return;
+      }
+    }
+    stopNarration();
+  }
+
+  function runTimedCaptionStep(currentSession, line) {
+    if (currentSession !== sessionId || state !== 'speaking') return;
+    captionsText.textContent = `${line} (No browser TTS voice—timed captions)`;
+    const ms = Math.min(7000, Math.max(2200, line.length * 75));
+    captionTimer = setTimeout(() => {
+      if (currentSession !== sessionId || state !== 'speaking') return;
+      sentenceIdx++;
+      speakCurrentSentence(currentSession);
+    }, ms);
+  }
+
   function speakCurrentSentence(currentSession) {
     if (currentSession !== sessionId || state !== 'speaking') return;
+    clearTimers();
 
     if (sentenceIdx >= sentences.length) {
-      if (tourActive && activeSection) {
-        const all = Array.from(document.querySelectorAll('.story-section'));
-        const nextIdx = all.indexOf(activeSection) + 1;
-        if (nextIdx > 0 && nextIdx < all.length) {
-          const nextSec = all[nextIdx];
-          setTalkVisuals(false);
-          captionsText.textContent = 'Moving to next section...';
-          nextSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          setTimeout(() => {
-            if (currentSession === sessionId && tourActive && state === 'speaking') {
-              startSection(nextSec, true);
-            }
-          }, 1150);
-          return;
-        }
-      }
-      stopNarration();
+      handleSectionFinished(currentSession);
       return;
     }
 
     const line = sentences[sentenceIdx];
+
+    if (captionsOnlyMode) {
+      runTimedCaptionStep(currentSession, line);
+      return;
+    }
+
     captionsText.textContent = line;
 
     const utter = new window.SpeechSynthesisUtterance(line);
@@ -193,32 +222,53 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
     utter.rate = parseFloat(rateSelect?.value || '1');
     utter.pitch = 1.0;
 
-    const voice = pickVoice();
-    if (voice) utter.voice = voice;
+    // Only assign a voice if the visitor explicitly chose one; otherwise let OS default handle it
+    if (voiceSelect && voiceSelect.value) {
+      const chosen = cachedVoices.find((v) => v.name === voiceSelect.value);
+      if (chosen) utter.voice = chosen;
+    }
+
     activeUtterance = utter;
+    let started = false;
+
+    utter.onstart = () => {
+      if (currentSession !== sessionId) return;
+      started = true;
+      clearTimeout(startWatchdog);
+    };
 
     utter.onend = () => {
       if (currentSession !== sessionId) return;
+      clearTimeout(startWatchdog);
       sentenceIdx++;
       speakCurrentSentence(currentSession);
     };
 
     utter.onerror = (event) => {
       if (currentSession !== sessionId) return;
+      clearTimeout(startWatchdog);
       if (event.error === 'interrupted' || event.error === 'canceled') return;
-      if (utter.voice) {
-        utter.voice = null;
-        synth.speak(utter);
-        return;
-      }
-      setTalkVisuals(false);
-      state = 'paused';
-      updateUI();
-      captionsText.textContent = `${line} (Voice unavailable in this browser—captions only.)`;
+      captionsOnlyMode = true;
+      runTimedCaptionStep(currentSession, line);
     };
 
-    if (synth.paused) synth.resume();
-    synth.speak(utter);
+    // If browser speech engine stays silent for 1.8s, fall back to timed captions automatically
+    startWatchdog = setTimeout(() => {
+      if (!started && currentSession === sessionId && state === 'speaking') {
+        try { synth.cancel(); } catch {}
+        captionsOnlyMode = true;
+        runTimedCaptionStep(currentSession, line);
+      }
+    }, 1800);
+
+    try {
+      if (synth.paused) synth.resume();
+      synth.speak(utter);
+    } catch {
+      clearTimeout(startWatchdog);
+      captionsOnlyMode = true;
+      runTimedCaptionStep(currentSession, line);
+    }
   }
 
   function startSection(sectionEl, keepTour = false) {
@@ -227,17 +277,20 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
 
     sessionId++;
     const thisSession = sessionId;
+    clearTimers();
     activeSection = sectionEl;
     tourActive = keepTour;
+    captionsOnlyMode = false;
     sentences = lines;
     sentenceIdx = 0;
     state = 'speaking';
     updateUI();
     setTalkVisuals(true);
 
-    if (synth.speaking || synth.pending || synth.paused) {
+    // Clear only if already active; speak synchronously on fresh click so mobile browsers allow audio
+    if (synth.speaking || synth.pending) {
       synth.cancel();
-      setTimeout(() => speakCurrentSentence(thisSession), 75);
+      setTimeout(() => speakCurrentSentence(thisSession), 60);
     } else {
       speakCurrentSentence(thisSession);
     }
@@ -246,28 +299,53 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
   narrateBtn.addEventListener('click', () => startSection(getVisibleSection(), false));
   tourBtn.addEventListener('click', () => startSection(getVisibleSection(), true));
 
+  // Cancel-and-resume-at-sentence is much more reliable than synth.pause() on Chrome & Android
   pauseBtn.addEventListener('click', () => {
     if (state === 'speaking') {
-      synth.pause();
+      sessionId++;
+      clearTimers();
+      try { synth.cancel(); } catch {}
       state = 'paused';
       setTalkVisuals(false);
       updateUI();
     } else if (state === 'paused') {
-      synth.resume();
+      sessionId++;
+      const thisSession = sessionId;
       state = 'speaking';
-      setTalkVisuals(true);
       updateUI();
+      setTalkVisuals(true);
+      speakCurrentSentence(thisSession);
     }
   });
 
   stopBtn.addEventListener('click', stopNarration);
 
   settingsBtn.addEventListener('click', () => {
+    populateVoices();
     const isHidden = popover.hidden;
     popover.hidden = !isHidden;
     settingsBtn.setAttribute('aria-expanded', String(isHidden));
   });
 
-  window.addEventListener('beforeunload', () => synth.cancel());
+  if (testBtn) {
+    testBtn.addEventListener('click', () => {
+      populateVoices();
+      const testUtter = new window.SpeechSynthesisUtterance('Hologram narrator online.');
+      testUtter.lang = 'en-US';
+      testUtter.volume = 1;
+      testUtter.rate = parseFloat(rateSelect?.value || '1');
+      if (voiceSelect && voiceSelect.value) {
+        const chosen = cachedVoices.find((v) => v.name === voiceSelect.value);
+        if (chosen) testUtter.voice = chosen;
+      }
+      if (synth.paused) synth.resume();
+      synth.speak(testUtter);
+    });
+  }
+
+  window.addEventListener('beforeunload', () => {
+    try { synth.cancel(); } catch {}
+  });
+
   updateUI();
 }
