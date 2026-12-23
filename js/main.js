@@ -60,19 +60,28 @@ async function copyEmail() {
 document.querySelectorAll('.copy-email-btn').forEach((b) => b.addEventListener('click', copyEmail));
 document.querySelectorAll('.print-resume-btn').forEach((b) => b.addEventListener('click', () => window.print()));
 
-const audioControls = initAudioControls(
-  document.getElementById('music-toggle'),
-  document.getElementById('rain-toggle'),
-  document.getElementById('music-volume')
-);
+let audioControls = { setDucking: () => {} };
+try {
+  audioControls = initAudioControls(
+    document.getElementById('music-toggle'),
+    document.getElementById('rain-toggle'),
+    document.getElementById('music-volume')
+  );
+} catch (err) {
+  console.warn('Audio controls unavailable:', err);
+}
 
 let isHologramTalking = false;
-initNarrator({
-  audioControls,
-  onTalkStateChange: (talking) => {
-    isHologramTalking = talking;
-  }
-});
+try {
+  initNarrator({
+    audioControls,
+    onTalkStateChange: (talking) => {
+      isHologramTalking = talking;
+    }
+  });
+} catch (err) {
+  console.warn('Narrator unavailable:', err);
+}
 
 let isDark = false;
 let isFreeExplore = false;
@@ -167,9 +176,6 @@ themeToggle.addEventListener('click', () => {
   themeToggle.textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
 });
 
-// -----------------------------------------
-// Three.js Scene Setup (Protected with Fallback!)
-// -----------------------------------------
 let setFreeExplore = () => {};
 
 try {
@@ -422,7 +428,6 @@ try {
   window.addEventListener('resize', onResize);
   onResize();
 
-  // Setup succeeded—clear the loading screen right away!
   hideLoadingOverlay();
 
   let lastScreenDraw = 0;
