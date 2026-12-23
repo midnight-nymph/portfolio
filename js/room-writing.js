@@ -96,7 +96,6 @@ export function buildWritingHalf({
     writingDesk.add(wLeg);
   });
 
-  // Vintage Brass Lamp (registered separately so tapping it toggles the lamp!)
   const vLampGroup = new THREE.Group();
   writingDesk.add(vLampGroup);
 
@@ -172,7 +171,6 @@ export function buildWritingHalf({
   });
 
   registerInteractive(writingDesk, 'writing', 'Writing Desk — Ang Pagkatuyo ng mga Rosas');
-  // Re-register lamp last so its child meshes toggle the lamp instead of opening the modal
   registerInteractive(vLampGroup, 'writing', null, '', 'toggleWritingLamp');
 
   const bookshelf = new THREE.Group();
