@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import { SECTION_DATA, SECTION_ORDER, getCamTargets } from './data.js';
 import { initMusicControls } from './audio.js';
+import { initNarrator } from './narrator.js';
 import { createSkyTex, createLiveScreens } from './textures.js';
 import { buildTechHalf } from './room-tech.js';
 import { buildWritingHalf } from './room-writing.js';
@@ -25,10 +26,18 @@ const modalBody = document.getElementById('modal-body');
 const modalJumpBtn = document.getElementById('modal-jump-btn');
 const closeModalBtn = document.getElementById('close-modal-btn');
 
-initMusicControls(
+const musicControls = initMusicControls(
   document.getElementById('music-toggle'),
   document.getElementById('music-volume')
 );
+
+let isHologramTalking = false;
+initNarrator({
+  musicControls,
+  onTalkStateChange: (talking) => {
+    isHologramTalking = talking;
+  }
+});
 
 let isDark = false;
 let isFreeExplore = false;
@@ -305,7 +314,6 @@ window.addEventListener('pointermove', (e) => {
   document.body.style.cursor = hovered ? 'pointer' : (isFreeExplore ? 'grab' : 'default');
 });
 
-// Aspect-aware FOV so portrait phones fit the entire room comfortably!
 function onResize() {
   const aspect = window.innerWidth / window.innerHeight;
   camera.aspect = aspect;
@@ -328,7 +336,6 @@ let lastScreenDraw = 0;
 renderer.setAnimationLoop((time) => {
   const t = time * 0.001;
 
-  // Light Mode (Bright Daytime on BOTH halves + soft neon accents) vs Dark Mode (Neon Night)
   scene.background.lerp(isDark ? darkBg : lightBg, 0.06);
 
   techHalf.baseTrayMat.color.lerp(new THREE.Color(isDark ? '#141822' : '#cbd3de'), 0.06);
@@ -344,7 +351,21 @@ renderer.setAnimationLoop((time) => {
 
   techHalf.deskPointLight.intensity = THREE.MathUtils.lerp(techHalf.deskPointLight.intensity, isDark ? 2.2 : 0.55, 0.06);
   writingHalf.writingWarmLight.intensity = THREE.MathUtils.lerp(writingHalf.writingWarmLight.intensity, isDark ? 2.4 : 0.65, 0.06);
-  techHalf.holoLight.intensity = THREE.MathUtils.lerp(techHalf.holoLight.intensity, isDark ? 1.8 : 0.5, 0.06);
+
+  // Hologram glows & pulses brightly while talking!
+  const targetHoloLight = isHologramTalking
+    ? (isDark ? 3.2 : 1.6) + Math.sin(t * 11) * 0.7
+    : (isDark ? 1.8 : 0.5);
+  techHalf.holoLight.intensity = THREE.MathUtils.lerp(techHalf.holoLight.intensity, targetHoloLight, 0.14);
+
+  const targetHoloEmissive = isHologramTalking
+    ? 1.9 + Math.sin(t * 12) * 0.65
+    : 0.95;
+  techHalf.holoMat.emissiveIntensity = THREE.MathUtils.lerp(
+    techHalf.holoMat.emissiveIntensity,
+    targetHoloEmissive,
+    0.14
+  );
 
   const targetSky = isDark ? nightSkyTex : daySkyTex;
   if (writingHalf.skyMat.map !== targetSky) {
@@ -381,12 +402,17 @@ renderer.setAnimationLoop((time) => {
     lastScreenDraw = time;
   }
 
-  techHalf.holoFigure.position.y = 0.85 + Math.sin(t * 1.8) * 0.025;
-  techHalf.holoHead.rotation.y = Math.sin(t * 0.9) * 0.08;
-  techHalf.holoHelpArm.rotation.x = -1.05 + Math.sin(t * 2.4) * 0.08;
-  techHalf.holoNode.rotation.y = t * 1.2;
-  techHalf.holoNode.rotation.x = t * 0.8;
-  techHalf.holoMat.opacity = (isDark ? 0.64 : 0.48) + Math.sin(t * 16) * 0.025;
+  // Hologram motion + energetic talking gesture when narrating
+  const talkPulse = isHologramTalking ? Math.sin(t * 9) * 0.05 : 0;
+  techHalf.holoFigure.position.y = 0.85 + Math.sin(t * 1.8) * 0.025 + Math.abs(talkPulse) * 0.3;
+  techHalf.holoHead.rotation.y = Math.sin(t * (isHologramTalking ? 3.2 : 0.9)) * 0.1;
+  techHalf.holoHead.rotation.x = isHologramTalking ? Math.sin(t * 7) * 0.06 : 0;
+  techHalf.holoHelpArm.rotation.x = -1.05 + Math.sin(t * (isHologramTalking ? 5.5 : 2.4)) * (isHologramTalking ? 0.18 : 0.08);
+  techHalf.holoNode.rotation.y = t * (isHologramTalking ? 2.6 : 1.2);
+  techHalf.holoNode.rotation.x = t * (isHologramTalking ? 1.8 : 0.8);
+  techHalf.holoMat.opacity =
+    (isHologramTalking ? 0.72 : (isDark ? 0.64 : 0.48)) +
+    Math.sin(t * (isHologramTalking ? 14 : 16)) * (isHologramTalking ? 0.09 : 0.025);
 
   techHalf.upperBody.rotation.x = -0.15 + Math.sin(t * 2.1) * 0.015;
   techHalf.headPivot.rotation.x = 0.08 + Math.sin(t * 3.8) * 0.02;
