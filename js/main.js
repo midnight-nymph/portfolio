@@ -178,13 +178,27 @@ themeToggle.addEventListener('click', () => {
 
 let setFreeExplore = () => {};
 
+// Detect slower phones / reduced motion to reduce effects smoothly
+const isPhone = window.innerWidth <= 768 || /Mobi|Android|iPhone/i.test(navigator.userAgent);
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isLowPower =
+  isPhone ||
+  prefersReducedMotion ||
+  (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+  (navigator.deviceMemory && navigator.deviceMemory <= 4);
+
 try {
   const container = document.getElementById('scene-container');
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  const pixelRatio = Math.min(window.devicePixelRatio, 1.75);
+  const renderer = new THREE.WebGLRenderer({
+    antialias: !isLowPower,
+    powerPreference: isLowPower ? 'default' : 'high-performance'
+  });
+  const pixelRatio = Math.min(window.devicePixelRatio, isLowPower ? 1.25 : 1.75);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
+
+  const veryLowEnd = (navigator.deviceMemory && navigator.deviceMemory <= 2) || prefersReducedMotion;
+  renderer.shadowMap.enabled = !veryLowEnd;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -212,21 +226,23 @@ try {
 
   let composer = null;
   let bloomPass = null;
-  try {
-    composer = new EffectComposer(renderer);
-    composer.setPixelRatio(pixelRatio);
-    composer.setSize(window.innerWidth, window.innerHeight);
-    composer.addPass(new RenderPass(scene, camera));
-    bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.08,
-      0.55,
-      0.84
-    );
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
-  } catch {
-    composer = null;
+  if (!isLowPower) {
+    try {
+      composer = new EffectComposer(renderer);
+      composer.setPixelRatio(pixelRatio);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.08,
+        0.55,
+        0.84
+      );
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+    } catch {
+      composer = null;
+    }
   }
 
   const currentCamPos = camera.position.clone();
@@ -253,8 +269,9 @@ try {
 
   const sunLight = new THREE.DirectionalLight('#fff6e8', 1.8);
   sunLight.position.set(5.5, 7.5, 5.0);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.castShadow = !veryLowEnd;
+  const shadowSize = isLowPower ? 512 : 1024;
+  sunLight.shadow.mapSize.set(shadowSize, shadowSize);
   sunLight.shadow.camera.near = 1;
   sunLight.shadow.camera.far = 22;
   sunLight.shadow.camera.left = -6;
@@ -381,7 +398,7 @@ try {
     if (e.target.closest('.story-card') || e.target.closest('.topbar')) return;
     const dist = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
     const elapsed = performance.now() - pointerDown.time;
-    if (dist < 10 && elapsed < 450) {
+    if (dist < 12 && elapsed < 450) {
       const hit = getHit(e.clientX, e.clientY);
       if (!hit) return;
       if (hit.action === 'toggleDeskLed') {
@@ -397,7 +414,7 @@ try {
   });
 
   window.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') {
+    if (e.pointerType === 'mouse' && !prefersReducedMotion) {
       targetParallax.x = (e.clientX / window.innerWidth - 0.5) * 0.06;
       targetParallax.y = (e.clientY / window.innerHeight - 0.5) * 0.03;
     }
@@ -431,6 +448,8 @@ try {
   hideLoadingOverlay();
 
   let lastScreenDraw = 0;
+  const screenThrottleMs = isLowPower ? 165 : 70;
+  const animScale = prefersReducedMotion ? 0.15 : 1.0;
 
   renderer.setAnimationLoop((time) => {
     const t = time * 0.001;
@@ -499,8 +518,8 @@ try {
 
     if (!isFreeExplore) {
       const pose = computeScrollPose();
-      currentCamPos.lerp(pose.pos, 0.075);
-      currentLookAt.lerp(pose.look, 0.075);
+      currentCamPos.lerp(pose.pos, 0.08);
+      currentLookAt.lerp(pose.look, 0.08);
       camera.position.copy(currentCamPos);
       camera.lookAt(currentLookAt);
 
@@ -515,7 +534,7 @@ try {
     const hTarget = !isFreeExplore ? HIGHLIGHT_TARGETS[activeSectionKey] : null;
     if (hTarget) {
       highlightRing.position.lerp(hTarget, 0.09);
-      const pulse = 1.0 + Math.sin(t * 3.2) * 0.07;
+      const pulse = 1.0 + Math.sin(t * 3.2) * 0.07 * animScale;
       highlightRing.scale.setScalar(pulse);
       highlightRingMat.opacity = THREE.MathUtils.lerp(highlightRingMat.opacity, isDark ? 0.46 : 0.34, 0.08);
       highlightRingMat.color.lerp(new THREE.Color(isDark ? '#38e0ff' : '#6c3fd1'), 0.08);
@@ -523,25 +542,25 @@ try {
       highlightRingMat.opacity = THREE.MathUtils.lerp(highlightRingMat.opacity, 0, 0.1);
     }
 
-    if (time - lastScreenDraw > 70) {
+    if (time - lastScreenDraw > screenThrottleMs) {
       drawLiveScreens(t);
       lastScreenDraw = time;
     }
 
-    const talkPulse = isHologramTalking ? Math.sin(t * 9) * 0.05 : 0;
-    techHalf.holoFigure.position.y = 0.85 + Math.sin(t * 1.8) * 0.025 + Math.abs(talkPulse) * 0.3;
-    techHalf.holoHead.rotation.y = Math.sin(t * (isHologramTalking ? 3.2 : 0.9)) * 0.1;
-    techHalf.holoHead.rotation.x = isHologramTalking ? Math.sin(t * 7) * 0.06 : 0;
-    techHalf.holoHelpArm.rotation.x = -1.05 + Math.sin(t * (isHologramTalking ? 5.5 : 2.4)) * (isHologramTalking ? 0.18 : 0.08);
-    techHalf.holoNode.rotation.y = t * (isHologramTalking ? 2.6 : 1.2);
-    techHalf.holoNode.rotation.x = t * (isHologramTalking ? 1.8 : 0.8);
+    const talkPulse = isHologramTalking ? Math.sin(t * 9) * 0.05 * animScale : 0;
+    techHalf.holoFigure.position.y = 0.85 + Math.sin(t * 1.8) * 0.025 * animScale + Math.abs(talkPulse) * 0.3;
+    techHalf.holoHead.rotation.y = Math.sin(t * (isHologramTalking ? 3.2 : 0.9)) * 0.1 * animScale;
+    techHalf.holoHead.rotation.x = isHologramTalking ? Math.sin(t * 7) * 0.06 * animScale : 0;
+    techHalf.holoHelpArm.rotation.x = -1.05 + Math.sin(t * (isHologramTalking ? 5.5 : 2.4)) * (isHologramTalking ? 0.18 : 0.08) * animScale;
+    techHalf.holoNode.rotation.y = t * (isHologramTalking ? 2.6 : 1.2) * animScale;
+    techHalf.holoNode.rotation.x = t * (isHologramTalking ? 1.8 : 0.8) * animScale;
     techHalf.holoMat.opacity =
       (isHologramTalking ? 0.72 : (isDark ? 0.64 : 0.48)) +
-      Math.sin(t * (isHologramTalking ? 14 : 16)) * (isHologramTalking ? 0.09 : 0.025);
+      Math.sin(t * (isHologramTalking ? 14 : 16)) * (isHologramTalking ? 0.09 : 0.025) * animScale;
 
-    techHalf.upperBody.rotation.x = -0.15 + Math.sin(t * 2.1) * 0.015;
-    techHalf.headPivot.rotation.x = 0.08 + Math.sin(t * 3.8) * 0.02;
-    techHalf.rightArmPivot.rotation.y = Math.sin(t * 4.5) * 0.05;
+    techHalf.upperBody.rotation.x = -0.15 + Math.sin(t * 2.1) * 0.015 * animScale;
+    techHalf.headPivot.rotation.x = 0.08 + Math.sin(t * 3.8) * 0.02 * animScale;
+    techHalf.rightArmPivot.rotation.y = Math.sin(t * 4.5) * 0.05 * animScale;
 
     techHalf.serverLeds.forEach((led) => {
       const blink = Math.sin(t * 4.8 + led.userData.phase) > 0.1 ? (isDark ? 2.2 : 0.9) : 0.15;
@@ -549,7 +568,7 @@ try {
     });
 
     writingHalf.curtains.forEach((c) => {
-      c.pivot.rotation.z = 0.02 + Math.sin(t * 1.1 + c.offset) * 0.03;
+      c.pivot.rotation.z = 0.02 + Math.sin(t * 1.1 + c.offset) * 0.03 * animScale;
     });
 
     techHalf.steamPuffs.forEach((puff) => {
