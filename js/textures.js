@@ -64,7 +64,6 @@ export function createWoodPlankTexture(baseHex, grainHex) {
   return tex;
 }
 
-// Neutral light base so Light/Dark material.color tinting works cleanly in both modes
 export function createSlateFloorTexture() {
   const c = document.createElement('canvas');
   c.width = 512;
