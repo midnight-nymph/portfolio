@@ -16,7 +16,13 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
   const supported =
     typeof window !== 'undefined' &&
     'speechSynthesis' in window &&
-    typeof window.SpeechSynthesisUtterance !== 'undefined';
+    typeof window.SpeechSynthesisUtterance !== 'undefined' &&
+    narrateBtn &&
+    tourBtn &&
+    pauseBtn &&
+    stopBtn &&
+    captionsBar &&
+    captionsText;
 
   if (!supported) {
     if (bar) bar.hidden = true;
@@ -222,7 +228,6 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
     utter.rate = parseFloat(rateSelect?.value || '1');
     utter.pitch = 1.0;
 
-    // Only assign a voice if the visitor explicitly chose one; otherwise let OS default handle it
     if (voiceSelect && voiceSelect.value) {
       const chosen = cachedVoices.find((v) => v.name === voiceSelect.value);
       if (chosen) utter.voice = chosen;
@@ -252,7 +257,6 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
       runTimedCaptionStep(currentSession, line);
     };
 
-    // If browser speech engine stays silent for 1.8s, fall back to timed captions automatically
     startWatchdog = setTimeout(() => {
       if (!started && currentSession === sessionId && state === 'speaking') {
         try { synth.cancel(); } catch {}
@@ -287,7 +291,6 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
     updateUI();
     setTalkVisuals(true);
 
-    // Clear only if already active; speak synchronously on fresh click so mobile browsers allow audio
     if (synth.speaking || synth.pending) {
       synth.cancel();
       setTimeout(() => speakCurrentSentence(thisSession), 60);
@@ -299,7 +302,6 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
   narrateBtn.addEventListener('click', () => startSection(getVisibleSection(), false));
   tourBtn.addEventListener('click', () => startSection(getVisibleSection(), true));
 
-  // Cancel-and-resume-at-sentence is much more reliable than synth.pause() on Chrome & Android
   pauseBtn.addEventListener('click', () => {
     if (state === 'speaking') {
       sessionId++;
@@ -320,12 +322,14 @@ export function initNarrator({ audioControls, onTalkStateChange }) {
 
   stopBtn.addEventListener('click', stopNarration);
 
-  settingsBtn.addEventListener('click', () => {
-    populateVoices();
-    const isHidden = popover.hidden;
-    popover.hidden = !isHidden;
-    settingsBtn.setAttribute('aria-expanded', String(isHidden));
-  });
+  if (settingsBtn && popover) {
+    settingsBtn.addEventListener('click', () => {
+      populateVoices();
+      const isHidden = popover.hidden;
+      popover.hidden = !isHidden;
+      settingsBtn.setAttribute('aria-expanded', String(isHidden));
+    });
+  }
 
   if (testBtn) {
     testBtn.addEventListener('click', () => {
