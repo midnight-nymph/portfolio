@@ -1,8 +1,13 @@
-export function initNarrator({ musicControls, onTalkStateChange }) {
+export function initNarrator({ audioControls, onTalkStateChange }) {
   const bar = document.getElementById('narrator-bar');
   const narrateBtn = document.getElementById('narrate-btn');
+  const tourBtn = document.getElementById('tour-btn');
   const pauseBtn = document.getElementById('narrate-pause-btn');
   const stopBtn = document.getElementById('narrate-stop-btn');
+  const settingsBtn = document.getElementById('narrate-settings-btn');
+  const popover = document.getElementById('narrator-popover');
+  const voiceSelect = document.getElementById('narrate-voice');
+  const rateSelect = document.getElementById('narrate-rate');
   const captionsBar = document.getElementById('captions-bar');
   const captionsText = document.getElementById('captions-text');
 
@@ -18,24 +23,42 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
 
   const synth = window.speechSynthesis;
   let state = 'idle'; // 'idle' | 'speaking' | 'paused'
+  let tourActive = false;
   let sessionId = 0;
   let sentences = [];
   let sentenceIdx = 0;
-  let activeUtterance = null; // Keep reference so Chrome/Safari doesn't garbage-collect it
-  let cachedVoices = synth.getVoices();
+  let activeSection = null;
+  let activeUtterance = null;
+  let cachedVoices = [];
 
-  if (typeof synth.addEventListener === 'function') {
-    synth.addEventListener('voiceschanged', () => {
-      cachedVoices = synth.getVoices();
+  function populateVoices() {
+    cachedVoices = synth.getVoices();
+    if (!voiceSelect) return;
+    const prev = voiceSelect.value;
+    voiceSelect.innerHTML = '<option value="">Device Default</option>';
+    const englishFirst = [
+      ...cachedVoices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('en')),
+      ...cachedVoices.filter((v) => !v.lang || !v.lang.toLowerCase().startsWith('en'))
+    ];
+    englishFirst.forEach((v) => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang})`;
+      voiceSelect.appendChild(opt);
     });
+    if (prev) voiceSelect.value = prev;
   }
 
-  function pickSafeVoice() {
-    if (!cachedVoices || !cachedVoices.length) {
-      cachedVoices = synth.getVoices();
-    }
-    if (!cachedVoices.length) return null;
+  populateVoices();
+  if (typeof synth.addEventListener === 'function') {
+    synth.addEventListener('voiceschanged', populateVoices);
+  }
 
+  function pickVoice() {
+    if (voiceSelect && voiceSelect.value) {
+      const chosen = cachedVoices.find((v) => v.name === voiceSelect.value);
+      if (chosen) return chosen;
+    }
     return (
       cachedVoices.find((v) => v.default && v.lang.toLowerCase().startsWith('en')) ||
       cachedVoices.find((v) => v.localService && v.lang.toLowerCase().startsWith('en')) ||
@@ -44,26 +67,31 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
   }
 
   function setTalkVisuals(active) {
-    musicControls?.setDucking(active);
+    audioControls?.setDucking(active);
     onTalkStateChange?.(active);
   }
 
   function updateUI() {
+    tourBtn.classList.toggle('pill-active', tourActive);
+    tourBtn.setAttribute('aria-pressed', String(tourActive));
+
     if (state === 'idle') {
       narrateBtn.hidden = false;
-      narrateBtn.textContent = '🎙️ Narrate';
+      tourBtn.hidden = false;
       pauseBtn.hidden = true;
       stopBtn.hidden = true;
       captionsBar.hidden = true;
       captionsText.textContent = '';
     } else if (state === 'speaking') {
       narrateBtn.hidden = true;
+      tourBtn.hidden = true;
       pauseBtn.hidden = false;
       pauseBtn.textContent = '⏸ Pause';
       stopBtn.hidden = false;
       captionsBar.hidden = false;
     } else if (state === 'paused') {
       narrateBtn.hidden = true;
+      tourBtn.hidden = true;
       pauseBtn.hidden = false;
       pauseBtn.textContent = '▶ Resume';
       stopBtn.hidden = false;
@@ -76,7 +104,6 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     let best = sections[0] || null;
     let bestOverlap = -1;
     const vh = window.innerHeight;
-
     for (const sec of sections) {
       const r = sec.getBoundingClientRect();
       const overlap = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
@@ -94,9 +121,9 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     const nodes = section.querySelectorAll(
       'h1, h2, .headline-role, p:not(.muted-note), .card-item strong, .skill-tag'
     );
-
     const skillTexts = [];
     nodes.forEach((el) => {
+      if (el.closest('.sop-details')) return;
       if (el.classList.contains('skill-tag')) {
         skillTexts.push(el.textContent.trim());
       } else {
@@ -104,7 +131,6 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
         if (text) parts.push(text);
       }
     });
-
     if (skillTexts.length > 0) {
       parts.push('Practiced tools include: ' + skillTexts.join(', ') + '.');
     }
@@ -125,12 +151,11 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
   function stopNarration() {
     sessionId++;
     state = 'idle';
+    tourActive = false;
     sentences = [];
     sentenceIdx = 0;
     activeUtterance = null;
-    if (synth.speaking || synth.pending || synth.paused) {
-      synth.cancel();
-    }
+    if (synth.speaking || synth.pending || synth.paused) synth.cancel();
     setTalkVisuals(false);
     updateUI();
   }
@@ -139,6 +164,22 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     if (currentSession !== sessionId || state !== 'speaking') return;
 
     if (sentenceIdx >= sentences.length) {
+      if (tourActive && activeSection) {
+        const all = Array.from(document.querySelectorAll('.story-section'));
+        const nextIdx = all.indexOf(activeSection) + 1;
+        if (nextIdx > 0 && nextIdx < all.length) {
+          const nextSec = all[nextIdx];
+          setTalkVisuals(false);
+          captionsText.textContent = 'Moving to next section...';
+          nextSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setTimeout(() => {
+            if (currentSession === sessionId && tourActive && state === 'speaking') {
+              startSection(nextSec, true);
+            }
+          }, 1150);
+          return;
+        }
+      }
       stopNarration();
       return;
     }
@@ -149,12 +190,11 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     const utter = new window.SpeechSynthesisUtterance(line);
     utter.lang = 'en-US';
     utter.volume = 1;
-    utter.rate = 0.98;
+    utter.rate = parseFloat(rateSelect?.value || '1');
     utter.pitch = 1.0;
 
-    const voice = pickSafeVoice();
+    const voice = pickVoice();
     if (voice) utter.voice = voice;
-
     activeUtterance = utter;
 
     utter.onend = () => {
@@ -166,47 +206,45 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
     utter.onerror = (event) => {
       if (currentSession !== sessionId) return;
       if (event.error === 'interrupted' || event.error === 'canceled') return;
-
-      // Retry once using the OS default voice if a specific voice failed
       if (utter.voice) {
         utter.voice = null;
         synth.speak(utter);
         return;
       }
-
       setTalkVisuals(false);
       state = 'paused';
       updateUI();
-      captionsText.textContent = `${line} (Voice playback unavailable in this browser—captions only.)`;
+      captionsText.textContent = `${line} (Voice unavailable in this browser—captions only.)`;
     };
 
     if (synth.paused) synth.resume();
     synth.speak(utter);
   }
 
-  narrateBtn.addEventListener('click', () => {
-    const visibleSec = getVisibleSection();
-    const lines = getSectionSentences(visibleSec);
+  function startSection(sectionEl, keepTour = false) {
+    const lines = getSectionSentences(sectionEl);
     if (!lines.length) return;
 
     sessionId++;
     const thisSession = sessionId;
-
+    activeSection = sectionEl;
+    tourActive = keepTour;
     sentences = lines;
     sentenceIdx = 0;
     state = 'speaking';
     updateUI();
     setTalkVisuals(true);
 
-    // Only cancel if already speaking/pending, then wait briefly so Chrome doesn't drop the new utterance
     if (synth.speaking || synth.pending || synth.paused) {
       synth.cancel();
       setTimeout(() => speakCurrentSentence(thisSession), 75);
     } else {
-      // Speak synchronously on first click so mobile Safari/Chrome allows audio in the user gesture
       speakCurrentSentence(thisSession);
     }
-  });
+  }
+
+  narrateBtn.addEventListener('click', () => startSection(getVisibleSection(), false));
+  tourBtn.addEventListener('click', () => startSection(getVisibleSection(), true));
 
   pauseBtn.addEventListener('click', () => {
     if (state === 'speaking') {
@@ -223,7 +261,13 @@ export function initNarrator({ musicControls, onTalkStateChange }) {
   });
 
   stopBtn.addEventListener('click', stopNarration);
-  window.addEventListener('beforeunload', () => synth.cancel());
 
+  settingsBtn.addEventListener('click', () => {
+    const isHidden = popover.hidden;
+    popover.hidden = !isHidden;
+    settingsBtn.setAttribute('aria-expanded', String(isHidden));
+  });
+
+  window.addEventListener('beforeunload', () => synth.cancel());
   updateUI();
 }
