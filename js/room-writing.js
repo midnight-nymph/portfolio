@@ -9,7 +9,6 @@ export function buildWritingHalf({
   warmLedMat,
   daySkyTex
 }) {
-  // Warm Oak Floor
   const oakTex = createWoodPlankTexture('#cfa176', 'rgba(85,48,20,0.22)');
   oakTex.repeat.set(2, 2);
   const rightFloor = new THREE.Mesh(
@@ -21,7 +20,6 @@ export function buildWritingHalf({
   registerInteractive(rightFloor, 'reading', 'Reading & Writing Side');
   dioramaRoot.add(rightFloor);
 
-  // Creamy Vintage Wall around Dreamy Arched/Tall Window
   const rightWallMat = makeMat('#efe5d6', 0.9, 0.02);
   [
     [4.2, 1.1, 0.2, 2.1, 0.55, -2.6],
@@ -71,7 +69,6 @@ export function buildWritingHalf({
   registerInteractive(rightCove, 'writing');
   dioramaRoot.add(rightCove);
 
-  // Soft Woven Rug
   const cottageRug = new THREE.Mesh(
     new RoundedBoxGeometry(3.2, 0.024, 3.6, 2, 0.015),
     makeMat('#e7dcc9', 0.95)
@@ -81,7 +78,6 @@ export function buildWritingHalf({
   registerInteractive(cottageRug, 'reading');
   dioramaRoot.add(cottageRug);
 
-  // Vintage Writing Desk & Novel ("Ang Pagkatuyo ng mga Rosas")
   const writingDesk = new THREE.Group();
   writingDesk.position.set(1.55, 0, -1.78);
   dioramaRoot.add(writingDesk);
@@ -100,14 +96,17 @@ export function buildWritingHalf({
     writingDesk.add(wLeg);
   });
 
+  // Vintage Brass Lamp (registered separately so tapping it toggles the lamp!)
   const vLampGroup = new THREE.Group();
   writingDesk.add(vLampGroup);
+
   const vLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.035, 16), makeMat('#c49854', 0.4, 0.55));
   vLampBase.position.set(-0.52, 0.815, -0.2);
   vLampGroup.add(vLampBase);
   const vLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.34, 10), makeMat('#c49854', 0.4, 0.55));
   vLampStem.position.set(-0.52, 0.99, -0.2);
   vLampGroup.add(vLampStem);
+
   const vShadeMat = new THREE.MeshStandardMaterial({
     color: '#fff2dc',
     emissive: '#ffbd6b',
@@ -145,7 +144,6 @@ export function buildWritingHalf({
   novelTitleLabel.position.set(0.02, 0.824, 0.04);
   writingDesk.add(novelTitleLabel);
 
-  // Dried Rose Vase
   const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.068, 0.18, 14), makeMat('#d9ccb8', 0.6));
   vase.position.set(0.52, 0.885, -0.16);
   vase.castShadow = true;
@@ -174,10 +172,9 @@ export function buildWritingHalf({
   });
 
   registerInteractive(writingDesk, 'writing', 'Writing Desk — Ang Pagkatuyo ng mga Rosas');
-
+  // Re-register lamp last so its child meshes toggle the lamp instead of opening the modal
   registerInteractive(vLampGroup, 'writing', null, '', 'toggleWritingLamp');
 
-  // Wooden Bookshelves + Shelf Lights + "1984" Text-Only Plaque
   const bookshelf = new THREE.Group();
   bookshelf.position.set(3.55, 0, -2.05);
   dioramaRoot.add(bookshelf);
@@ -246,7 +243,6 @@ export function buildWritingHalf({
 
   registerInteractive(bookshelf, 'reading', 'Bookshelves — 1984 & Literature');
 
-  // Cozy Reading Nook
   const nookGroup = new THREE.Group();
   nookGroup.position.set(2.85, 0, 1.15);
   nookGroup.rotation.y = -0.7;
