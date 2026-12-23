@@ -5,14 +5,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-import { SECTION_DATA, SECTION_ORDER, getCamTargets } from './data.js';
-import { initMusicControls } from './audio.js';
+import { SECTION_DATA, SECTION_ORDER, AI_NOTES, CLI_LAB_HTML, HIGHLIGHT_TARGETS, getCamTargets } from './data.js';
+import { initAudioControls } from './audio.js';
 import { initNarrator } from './narrator.js';
 import { createSkyTex, createLiveScreens } from './textures.js';
 import { buildTechHalf } from './room-tech.js';
 import { buildWritingHalf } from './room-writing.js';
 
 const body = document.body;
+const loadingOverlay = document.getElementById('loading-overlay');
 const progressFill = document.getElementById('progress-fill');
 const themeToggle = document.getElementById('theme-toggle');
 const exploreToggle = document.getElementById('explore-toggle');
@@ -23,17 +24,41 @@ const infoModal = document.getElementById('info-modal');
 const modalBadge = document.getElementById('modal-badge');
 const modalTitle = document.getElementById('modal-title');
 const modalBody = document.getElementById('modal-body');
+const modalExtraBtn = document.getElementById('modal-extra-btn');
 const modalJumpBtn = document.getElementById('modal-jump-btn');
 const closeModalBtn = document.getElementById('close-modal-btn');
+const cozyToast = document.getElementById('cozy-toast');
 
-const musicControls = initMusicControls(
+let toastTimer = null;
+function showToast(msg) {
+  cozyToast.textContent = msg;
+  cozyToast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => cozyToast.classList.remove('show'), 2600);
+}
+
+async function copyEmail() {
+  const email = 'yramaemstyles@gmail.com';
+  try {
+    await navigator.clipboard.writeText(email);
+    showToast('Email copied: yramaemstyles@gmail.com');
+  } catch {
+    showToast('Email: yramaemstyles@gmail.com');
+  }
+}
+
+document.querySelectorAll('.copy-email-btn').forEach((b) => b.addEventListener('click', copyEmail));
+document.querySelectorAll('.print-resume-btn').forEach((b) => b.addEventListener('click', () => window.print()));
+
+const audioControls = initAudioControls(
   document.getElementById('music-toggle'),
+  document.getElementById('rain-toggle'),
   document.getElementById('music-volume')
 );
 
 let isHologramTalking = false;
 initNarrator({
-  musicControls,
+  audioControls,
   onTalkStateChange: (talking) => {
     isHologramTalking = talking;
   }
@@ -41,7 +66,22 @@ initNarrator({
 
 let isDark = false;
 let isFreeExplore = false;
+let deskLedOn = true;
+let writingLampOn = true;
 let activeModalSection = 'about';
+let aiNoteIdx = 0;
+
+function openCliModal() {
+  activeModalSection = 'techlab';
+  modalBadge.textContent = 'Tech Lab // CLI & Packet Notes';
+  modalTitle.textContent = 'Linux Mint & Wireshark Practice';
+  modalBody.innerHTML = CLI_LAB_HTML;
+  modalExtraBtn.hidden = true;
+  infoModal.classList.add('open');
+  closeModalBtn.focus();
+}
+
+document.querySelectorAll('[data-open-cli]').forEach((b) => b.addEventListener('click', openCliModal));
 
 function openSectionModal(secKey, customTitle = null, customExtra = '') {
   const data = SECTION_DATA[secKey] || SECTION_DATA.about;
@@ -49,6 +89,23 @@ function openSectionModal(secKey, customTitle = null, customExtra = '') {
   modalBadge.textContent = data.badge;
   modalTitle.textContent = customTitle || data.title;
   modalBody.innerHTML = customExtra ? `<p><strong>${customExtra}</strong></p>${data.html}` : data.html;
+
+  if (data.extraAction) {
+    modalExtraBtn.hidden = false;
+    modalExtraBtn.textContent = data.extraAction.label;
+    modalExtraBtn.onclick = () => {
+      if (data.extraAction.type === 'openCli') openCliModal();
+      else if (data.extraAction.type === 'copyEmail') copyEmail();
+      else if (data.extraAction.type === 'cycleAi') {
+        aiNoteIdx = (aiNoteIdx + 1) % AI_NOTES.length;
+        const box = document.getElementById('ai-note-box');
+        if (box) box.innerHTML = `<strong>Note:</strong> ${AI_NOTES[aiNoteIdx]}`;
+      }
+    };
+  } else {
+    modalExtraBtn.hidden = true;
+  }
+
   infoModal.classList.add('open');
   closeModalBtn.focus();
 }
@@ -94,11 +151,15 @@ document.querySelectorAll('[data-scroll]').forEach((btn) => {
   });
 });
 
+// -----------------------------------------
+// Three.js Scene Setup
+// -----------------------------------------
 const container = document.getElementById('scene-container');
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 } catch (err) {
+  loadingOverlay.classList.add('fade-out');
   plainView.classList.add('open');
   throw err;
 }
@@ -199,10 +260,10 @@ const makeMat = (color, roughness = 0.72, metalness = 0.12) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
 const interactiveMeshes = [];
-function registerInteractive(obj, sectionKey, customTitle = null, customExtra = '') {
+function registerInteractive(obj, sectionKey, customTitle = null, customExtra = '', action = null) {
   obj.traverse((c) => {
     if (c.isMesh) {
-      c.userData.interactive = { sectionKey, customTitle, customExtra };
+      c.userData.interactive = { sectionKey, customTitle, customExtra, action };
       interactiveMeshes.push(c);
     }
   });
@@ -250,6 +311,21 @@ const writingHalf = buildWritingHalf({
   daySkyTex
 });
 
+// Active Section Floor Highlight Ring
+const highlightRingMat = new THREE.MeshBasicMaterial({
+  color: '#38e0ff',
+  transparent: true,
+  opacity: 0,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const highlightRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.58, 36), highlightRingMat);
+highlightRing.rotation.x = -Math.PI / 2;
+highlightRing.position.set(-1.92, 0.02, -0.96);
+dioramaRoot.add(highlightRing);
+
+let activeSectionKey = 'hero';
+
 function computeScrollPose() {
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   const scrollY = Math.min(Math.max(window.scrollY, 0), maxScroll);
@@ -261,6 +337,8 @@ function computeScrollPose() {
   const idx = Math.min(Math.floor(scaled), SECTION_ORDER.length - 2);
   const alpha = scaled - idx;
   const smooth = alpha * alpha * (3 - 2 * alpha);
+
+  activeSectionKey = SECTION_ORDER[Math.round(scaled)] || 'hero';
 
   const a = camMap[SECTION_ORDER[idx]];
   const b = camMap[SECTION_ORDER[idx + 1]];
@@ -295,7 +373,16 @@ window.addEventListener('pointerup', (e) => {
   const elapsed = performance.now() - pointerDown.time;
   if (dist < 10 && elapsed < 450) {
     const hit = getHit(e.clientX, e.clientY);
-    if (hit) openSectionModal(hit.sectionKey, hit.customTitle, hit.customExtra);
+    if (!hit) return;
+    if (hit.action === 'toggleDeskLed') {
+      deskLedOn = !deskLedOn;
+      showToast(`Under-desk LED turned ${deskLedOn ? 'on' : 'off'}`);
+    } else if (hit.action === 'toggleWritingLamp') {
+      writingLampOn = !writingLampOn;
+      showToast(`Vintage desk lamp turned ${writingLampOn ? 'on' : 'off'}`);
+    } else {
+      openSectionModal(hit.sectionKey, hit.customTitle, hit.customExtra);
+    }
   }
 });
 
@@ -332,6 +419,7 @@ window.addEventListener('resize', onResize);
 onResize();
 
 let lastScreenDraw = 0;
+let hasRenderedOnce = false;
 
 renderer.setAnimationLoop((time) => {
   const t = time * 0.001;
@@ -349,10 +437,24 @@ renderer.setAnimationLoop((time) => {
   sunLight.color.lerp(new THREE.Color(isDark ? '#6699cc' : '#fff6e8'), 0.06);
   sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, isDark ? 0.48 : 1.8, 0.06);
 
-  techHalf.deskPointLight.intensity = THREE.MathUtils.lerp(techHalf.deskPointLight.intensity, isDark ? 2.2 : 0.55, 0.06);
-  writingHalf.writingWarmLight.intensity = THREE.MathUtils.lerp(writingHalf.writingWarmLight.intensity, isDark ? 2.4 : 0.65, 0.06);
+  // Individual Clickable Lights (Desk LED & Vintage Lamp)
+  const targetDeskLight = deskLedOn ? (isDark ? 2.2 : 0.55) : 0;
+  techHalf.deskPointLight.intensity = THREE.MathUtils.lerp(techHalf.deskPointLight.intensity, targetDeskLight, 0.1);
+  techHalf.deskLedMat.emissiveIntensity = THREE.MathUtils.lerp(
+    techHalf.deskLedMat.emissiveIntensity,
+    deskLedOn ? (isDark ? 2.2 : 0.65) : 0.02,
+    0.1
+  );
 
-  // Hologram glows & pulses brightly while talking!
+  const targetWritingLight = writingLampOn ? (isDark ? 2.4 : 0.65) : 0;
+  writingHalf.writingWarmLight.intensity = THREE.MathUtils.lerp(writingHalf.writingWarmLight.intensity, targetWritingLight, 0.1);
+  writingHalf.vShadeMat.emissiveIntensity = THREE.MathUtils.lerp(
+    writingHalf.vShadeMat.emissiveIntensity,
+    writingLampOn ? (isDark ? 0.95 : 0.35) : 0.0,
+    0.1
+  );
+
+  // Hologram glow & pulse while talking
   const targetHoloLight = isHologramTalking
     ? (isDark ? 3.2 : 1.6) + Math.sin(t * 11) * 0.7
     : (isDark ? 1.8 : 0.5);
@@ -397,12 +499,23 @@ renderer.setAnimationLoop((time) => {
     controls.update();
   }
 
+  // Active Section Floor Highlight Ring
+  const hTarget = !isFreeExplore ? HIGHLIGHT_TARGETS[activeSectionKey] : null;
+  if (hTarget) {
+    highlightRing.position.lerp(hTarget, 0.09);
+    const pulse = 1.0 + Math.sin(t * 3.2) * 0.07;
+    highlightRing.scale.setScalar(pulse);
+    highlightRingMat.opacity = THREE.MathUtils.lerp(highlightRingMat.opacity, isDark ? 0.46 : 0.34, 0.08);
+    highlightRingMat.color.lerp(new THREE.Color(isDark ? '#38e0ff' : '#6c3fd1'), 0.08);
+  } else {
+    highlightRingMat.opacity = THREE.MathUtils.lerp(highlightRingMat.opacity, 0, 0.1);
+  }
+
   if (time - lastScreenDraw > 70) {
     drawLiveScreens(t);
     lastScreenDraw = time;
   }
 
-  // Hologram motion + energetic talking gesture when narrating
   const talkPulse = isHologramTalking ? Math.sin(t * 9) * 0.05 : 0;
   techHalf.holoFigure.position.y = 0.85 + Math.sin(t * 1.8) * 0.025 + Math.abs(talkPulse) * 0.3;
   techHalf.holoHead.rotation.y = Math.sin(t * (isHologramTalking ? 3.2 : 0.9)) * 0.1;
@@ -436,4 +549,11 @@ renderer.setAnimationLoop((time) => {
 
   if (composer) composer.render();
   else renderer.render(scene, camera);
+
+  // Fade out loading screen cleanly after the first frame renders
+  if (!hasRenderedOnce) {
+    hasRenderedOnce = true;
+    loadingOverlay.classList.add('fade-out');
+    setTimeout(() => { loadingOverlay.style.display = 'none'; }, 550);
+  }
 });
