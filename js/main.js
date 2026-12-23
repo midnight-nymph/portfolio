@@ -29,8 +29,18 @@ const modalJumpBtn = document.getElementById('modal-jump-btn');
 const closeModalBtn = document.getElementById('close-modal-btn');
 const cozyToast = document.getElementById('cozy-toast');
 
+function hideLoadingOverlay() {
+  window.__portfolioReady = true;
+  if (!loadingOverlay) return;
+  loadingOverlay.classList.add('fade-out');
+  setTimeout(() => {
+    loadingOverlay.style.display = 'none';
+  }, 450);
+}
+
 let toastTimer = null;
 function showToast(msg) {
+  if (!cozyToast) return;
   cozyToast.textContent = msg;
   cozyToast.classList.add('show');
   clearTimeout(toastTimer);
@@ -151,409 +161,412 @@ document.querySelectorAll('[data-scroll]').forEach((btn) => {
   });
 });
 
-// -----------------------------------------
-// Three.js Scene Setup
-// -----------------------------------------
-const container = document.getElementById('scene-container');
-let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-} catch (err) {
-  loadingOverlay.classList.add('fade-out');
-  plainView.classList.add('open');
-  throw err;
-}
-
-const pixelRatio = Math.min(window.devicePixelRatio, 1.75);
-renderer.setPixelRatio(pixelRatio);
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-container.appendChild(renderer.domElement);
-
-const scene = new THREE.Scene();
-const lightBg = new THREE.Color('#f4efe6');
-const darkBg = new THREE.Color('#070912');
-scene.background = lightBg.clone();
-
-const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 55);
-camera.position.set(0.3, 4.9, 10.2);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enabled = false;
-controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.enablePan = false;
-controls.minDistance = 3.2;
-controls.maxDistance = 14.5;
-controls.minAzimuthAngle = -0.35;
-controls.maxAzimuthAngle = Math.PI / 2 - 0.1;
-controls.minPolarAngle = 0.32;
-controls.maxPolarAngle = Math.PI / 2 - 0.05;
-
-let composer = null;
-let bloomPass = null;
-try {
-  composer = new EffectComposer(renderer);
-  composer.setPixelRatio(pixelRatio);
-  composer.setSize(window.innerWidth, window.innerHeight);
-  composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.08,
-    0.55,
-    0.84
-  );
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
-} catch (e) {
-  composer = null;
-}
-
-const currentCamPos = camera.position.clone();
-const currentLookAt = new THREE.Vector3(-0.35, 0.72, -0.35);
-let targetParallax = { x: 0, y: 0 };
-
-function setFreeExplore(enabled) {
-  isFreeExplore = enabled;
-  body.classList.toggle('free-explore', enabled);
-  body.classList.toggle('no-scroll', enabled);
-  exploreToggle.classList.toggle('pill-active', enabled);
-  exploreToggle.textContent = enabled ? 'Back to Story' : 'Explore 3D';
-  controls.enabled = enabled;
-  if (enabled) {
-    controls.target.copy(currentLookAt);
-    controls.update();
-  }
-}
-
-exploreToggle.addEventListener('click', () => setFreeExplore(!isFreeExplore));
-
 themeToggle.addEventListener('click', () => {
   isDark = !isDark;
   body.classList.toggle('theme-dark', isDark);
   themeToggle.textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
 });
 
-const hemiLight = new THREE.HemisphereLight('#ffffff', '#cbb89d', 1.4);
-scene.add(hemiLight);
+// -----------------------------------------
+// Three.js Scene Setup (Protected with Fallback!)
+// -----------------------------------------
+let setFreeExplore = () => {};
 
-const sunLight = new THREE.DirectionalLight('#fff6e8', 1.8);
-sunLight.position.set(5.5, 7.5, 5.0);
-sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(1024, 1024);
-sunLight.shadow.camera.near = 1;
-sunLight.shadow.camera.far = 22;
-sunLight.shadow.camera.left = -6;
-sunLight.shadow.camera.right = 6;
-sunLight.shadow.camera.top = 6;
-sunLight.shadow.camera.bottom = -6;
-sunLight.shadow.bias = -0.0006;
-scene.add(sunLight);
-
-const dioramaRoot = new THREE.Group();
-scene.add(dioramaRoot);
-
-const makeMat = (color, roughness = 0.72, metalness = 0.12) =>
-  new THREE.MeshStandardMaterial({ color, roughness, metalness });
-
-const interactiveMeshes = [];
-function registerInteractive(obj, sectionKey, customTitle = null, customExtra = '', action = null) {
-  obj.traverse((c) => {
-    if (c.isMesh) {
-      c.userData.interactive = { sectionKey, customTitle, customExtra, action };
-      interactiveMeshes.push(c);
-    }
-  });
-}
-
-const ledMaterials = [];
-function makeLedMat(hex, dayInt = 0.65, nightInt = 2.15) {
-  const m = new THREE.MeshStandardMaterial({
-    color: hex,
-    emissive: hex,
-    emissiveIntensity: dayInt,
-    roughness: 0.25
-  });
-  m.userData.dayInt = dayInt;
-  m.userData.nightInt = nightInt;
-  ledMaterials.push(m);
-  return m;
-}
-
-const cyanLedMat = makeLedMat('#38e0ff', 0.65, 2.2);
-const violetLedMat = makeLedMat('#b57bff', 0.65, 2.1);
-const warmLedMat = makeLedMat('#ffba75', 0.45, 1.6);
-const steelMat = makeMat('#242b36', 0.45, 0.55);
-
-const daySkyTex = createSkyTex('day');
-const nightSkyTex = createSkyTex('night');
-const { monitorTex, scopeTex, drawLiveScreens } = createLiveScreens();
-
-const techHalf = buildTechHalf({
-  dioramaRoot,
-  registerInteractive,
-  makeMat,
-  cyanLedMat,
-  violetLedMat,
-  steelMat,
-  monitorTex,
-  scopeTex
-});
-
-const writingHalf = buildWritingHalf({
-  dioramaRoot,
-  registerInteractive,
-  makeMat,
-  warmLedMat,
-  daySkyTex
-});
-
-// Active Section Floor Highlight Ring
-const highlightRingMat = new THREE.MeshBasicMaterial({
-  color: '#38e0ff',
-  transparent: true,
-  opacity: 0,
-  side: THREE.DoubleSide,
-  depthWrite: false
-});
-const highlightRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.58, 36), highlightRingMat);
-highlightRing.rotation.x = -Math.PI / 2;
-highlightRing.position.set(-1.92, 0.02, -0.96);
-dioramaRoot.add(highlightRing);
-
-let activeSectionKey = 'hero';
-
-function computeScrollPose() {
-  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  const scrollY = Math.min(Math.max(window.scrollY, 0), maxScroll);
-  const progress = scrollY / maxScroll;
-  progressFill.style.width = `${progress * 100}%`;
-
-  const camMap = getCamTargets(window.innerWidth <= 768);
-  const scaled = progress * (SECTION_ORDER.length - 1);
-  const idx = Math.min(Math.floor(scaled), SECTION_ORDER.length - 2);
-  const alpha = scaled - idx;
-  const smooth = alpha * alpha * (3 - 2 * alpha);
-
-  activeSectionKey = SECTION_ORDER[Math.round(scaled)] || 'hero';
-
-  const a = camMap[SECTION_ORDER[idx]];
-  const b = camMap[SECTION_ORDER[idx + 1]];
-  return {
-    pos: a.pos.clone().lerp(b.pos, smooth),
-    look: a.look.clone().lerp(b.look, smooth)
-  };
-}
-
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let pointerDown = { x: 0, y: 0, time: 0 };
-let hovered = null;
-
-function getHit(clientX, clientY) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(interactiveMeshes, false);
-  return hits.length > 0 ? hits[0].object.userData.interactive : null;
-}
-
-window.addEventListener('pointerdown', (e) => {
-  pointerDown = { x: e.clientX, y: e.clientY, time: performance.now() };
-});
-
-window.addEventListener('pointerup', (e) => {
-  if (infoModal.classList.contains('open') || plainView.classList.contains('open')) return;
-  if (e.target.closest('.story-card') || e.target.closest('.topbar')) return;
-  const dist = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
-  const elapsed = performance.now() - pointerDown.time;
-  if (dist < 10 && elapsed < 450) {
-    const hit = getHit(e.clientX, e.clientY);
-    if (!hit) return;
-    if (hit.action === 'toggleDeskLed') {
-      deskLedOn = !deskLedOn;
-      showToast(`Under-desk LED turned ${deskLedOn ? 'on' : 'off'}`);
-    } else if (hit.action === 'toggleWritingLamp') {
-      writingLampOn = !writingLampOn;
-      showToast(`Vintage desk lamp turned ${writingLampOn ? 'on' : 'off'}`);
-    } else {
-      openSectionModal(hit.sectionKey, hit.customTitle, hit.customExtra);
-    }
-  }
-});
-
-window.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'mouse') {
-    targetParallax.x = (e.clientX / window.innerWidth - 0.5) * 0.06;
-    targetParallax.y = (e.clientY / window.innerHeight - 0.5) * 0.03;
-  }
-  if (infoModal.classList.contains('open') || plainView.classList.contains('open')) return;
-  if (e.target.closest('.story-card') || e.target.closest('.topbar')) {
-    hovered = null;
-    document.body.style.cursor = 'default';
-    return;
-  }
-  hovered = getHit(e.clientX, e.clientY);
-  document.body.style.cursor = hovered ? 'pointer' : (isFreeExplore ? 'grab' : 'default');
-});
-
-function onResize() {
-  const aspect = window.innerWidth / window.innerHeight;
-  camera.aspect = aspect;
-  if (aspect < 1.0) {
-    const desiredHFov = THREE.MathUtils.degToRad(58);
-    const vFovRad = 2 * Math.atan(Math.tan(desiredHFov / 2) / Math.max(aspect, 0.45));
-    camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFovRad), 44, 72);
-  } else {
-    camera.fov = 36;
-  }
-  camera.updateProjectionMatrix();
+try {
+  const container = document.getElementById('scene-container');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const pixelRatio = Math.min(window.devicePixelRatio, 1.75);
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
-  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const lightBg = new THREE.Color('#f4efe6');
+  const darkBg = new THREE.Color('#070912');
+  scene.background = lightBg.clone();
+
+  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 55);
+  camera.position.set(0.3, 4.9, 10.2);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enabled = false;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.enablePan = false;
+  controls.minDistance = 3.2;
+  controls.maxDistance = 14.5;
+  controls.minAzimuthAngle = -0.35;
+  controls.maxAzimuthAngle = Math.PI / 2 - 0.1;
+  controls.minPolarAngle = 0.32;
+  controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+  let composer = null;
+  let bloomPass = null;
+  try {
+    composer = new EffectComposer(renderer);
+    composer.setPixelRatio(pixelRatio);
+    composer.setSize(window.innerWidth, window.innerHeight);
+    composer.addPass(new RenderPass(scene, camera));
+    bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.08,
+      0.55,
+      0.84
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+  } catch {
+    composer = null;
+  }
+
+  const currentCamPos = camera.position.clone();
+  const currentLookAt = new THREE.Vector3(-0.35, 0.72, -0.35);
+  let targetParallax = { x: 0, y: 0 };
+
+  setFreeExplore = (enabled) => {
+    isFreeExplore = enabled;
+    body.classList.toggle('free-explore', enabled);
+    body.classList.toggle('no-scroll', enabled);
+    exploreToggle.classList.toggle('pill-active', enabled);
+    exploreToggle.textContent = enabled ? 'Back to Story' : 'Explore 3D';
+    controls.enabled = enabled;
+    if (enabled) {
+      controls.target.copy(currentLookAt);
+      controls.update();
+    }
+  };
+
+  exploreToggle.addEventListener('click', () => setFreeExplore(!isFreeExplore));
+
+  const hemiLight = new THREE.HemisphereLight('#ffffff', '#cbb89d', 1.4);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight('#fff6e8', 1.8);
+  sunLight.position.set(5.5, 7.5, 5.0);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.camera.near = 1;
+  sunLight.shadow.camera.far = 22;
+  sunLight.shadow.camera.left = -6;
+  sunLight.shadow.camera.right = 6;
+  sunLight.shadow.camera.top = 6;
+  sunLight.shadow.camera.bottom = -6;
+  sunLight.shadow.bias = -0.0006;
+  scene.add(sunLight);
+
+  const dioramaRoot = new THREE.Group();
+  scene.add(dioramaRoot);
+
+  const makeMat = (color, roughness = 0.72, metalness = 0.12) =>
+    new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+  const interactiveMeshes = [];
+  function registerInteractive(obj, sectionKey, customTitle = null, customExtra = '', action = null) {
+    obj.traverse((c) => {
+      if (c.isMesh) {
+        c.userData.interactive = { sectionKey, customTitle, customExtra, action };
+        interactiveMeshes.push(c);
+      }
+    });
+  }
+
+  const ledMaterials = [];
+  function makeLedMat(hex, dayInt = 0.65, nightInt = 2.15) {
+    const m = new THREE.MeshStandardMaterial({
+      color: hex,
+      emissive: hex,
+      emissiveIntensity: dayInt,
+      roughness: 0.25
+    });
+    m.userData.dayInt = dayInt;
+    m.userData.nightInt = nightInt;
+    ledMaterials.push(m);
+    return m;
+  }
+
+  const cyanLedMat = makeLedMat('#38e0ff', 0.65, 2.2);
+  const violetLedMat = makeLedMat('#b57bff', 0.65, 2.1);
+  const warmLedMat = makeLedMat('#ffba75', 0.45, 1.6);
+  const steelMat = makeMat('#242b36', 0.45, 0.55);
+
+  const daySkyTex = createSkyTex('day');
+  const nightSkyTex = createSkyTex('night');
+  const { monitorTex, scopeTex, drawLiveScreens } = createLiveScreens();
+
+  const techHalf = buildTechHalf({
+    dioramaRoot,
+    registerInteractive,
+    makeMat,
+    cyanLedMat,
+    violetLedMat,
+    steelMat,
+    monitorTex,
+    scopeTex
+  });
+
+  const writingHalf = buildWritingHalf({
+    dioramaRoot,
+    registerInteractive,
+    makeMat,
+    warmLedMat,
+    daySkyTex
+  });
+
+  const highlightRingMat = new THREE.MeshBasicMaterial({
+    color: '#38e0ff',
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const highlightRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.58, 36), highlightRingMat);
+  highlightRing.rotation.x = -Math.PI / 2;
+  highlightRing.position.set(-1.92, 0.02, -0.96);
+  dioramaRoot.add(highlightRing);
+
+  let activeSectionKey = 'hero';
+
+  function computeScrollPose() {
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const scrollY = Math.min(Math.max(window.scrollY, 0), maxScroll);
+    const progress = scrollY / maxScroll;
+    progressFill.style.width = `${progress * 100}%`;
+
+    const camMap = getCamTargets(window.innerWidth <= 768);
+    const scaled = progress * (SECTION_ORDER.length - 1);
+    const idx = Math.min(Math.floor(scaled), SECTION_ORDER.length - 2);
+    const alpha = scaled - idx;
+    const smooth = alpha * alpha * (3 - 2 * alpha);
+
+    activeSectionKey = SECTION_ORDER[Math.round(scaled)] || 'hero';
+
+    const a = camMap[SECTION_ORDER[idx]];
+    const b = camMap[SECTION_ORDER[idx + 1]];
+    return {
+      pos: a.pos.clone().lerp(b.pos, smooth),
+      look: a.look.clone().lerp(b.look, smooth)
+    };
+  }
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pointerDown = { x: 0, y: 0, time: 0 };
+  let hovered = null;
+
+  function getHit(clientX, clientY) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactiveMeshes, false);
+    return hits.length > 0 ? hits[0].object.userData.interactive : null;
+  }
+
+  window.addEventListener('pointerdown', (e) => {
+    pointerDown = { x: e.clientX, y: e.clientY, time: performance.now() };
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (infoModal.classList.contains('open') || plainView.classList.contains('open')) return;
+    if (e.target.closest('.story-card') || e.target.closest('.topbar')) return;
+    const dist = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
+    const elapsed = performance.now() - pointerDown.time;
+    if (dist < 10 && elapsed < 450) {
+      const hit = getHit(e.clientX, e.clientY);
+      if (!hit) return;
+      if (hit.action === 'toggleDeskLed') {
+        deskLedOn = !deskLedOn;
+        showToast(`Under-desk LED turned ${deskLedOn ? 'on' : 'off'}`);
+      } else if (hit.action === 'toggleWritingLamp') {
+        writingLampOn = !writingLampOn;
+        showToast(`Vintage desk lamp turned ${writingLampOn ? 'on' : 'off'}`);
+      } else {
+        openSectionModal(hit.sectionKey, hit.customTitle, hit.customExtra);
+      }
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') {
+      targetParallax.x = (e.clientX / window.innerWidth - 0.5) * 0.06;
+      targetParallax.y = (e.clientY / window.innerHeight - 0.5) * 0.03;
+    }
+    if (infoModal.classList.contains('open') || plainView.classList.contains('open')) return;
+    if (e.target.closest('.story-card') || e.target.closest('.topbar')) {
+      hovered = null;
+      document.body.style.cursor = 'default';
+      return;
+    }
+    hovered = getHit(e.clientX, e.clientY);
+    document.body.style.cursor = hovered ? 'pointer' : (isFreeExplore ? 'grab' : 'default');
+  });
+
+  function onResize() {
+    const aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = aspect;
+    if (aspect < 1.0) {
+      const desiredHFov = THREE.MathUtils.degToRad(58);
+      const vFovRad = 2 * Math.atan(Math.tan(desiredHFov / 2) / Math.max(aspect, 0.45));
+      camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFovRad), 44, 72);
+    } else {
+      camera.fov = 36;
+    }
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+  }
+  window.addEventListener('resize', onResize);
+  onResize();
+
+  // Setup succeeded—clear the loading screen right away!
+  hideLoadingOverlay();
+
+  let lastScreenDraw = 0;
+
+  renderer.setAnimationLoop((time) => {
+    const t = time * 0.001;
+
+    scene.background.lerp(isDark ? darkBg : lightBg, 0.06);
+
+    techHalf.baseTrayMat?.color.lerp(new THREE.Color(isDark ? '#141822' : '#cbd3de'), 0.06);
+    techHalf.leftFloorMat?.color.lerp(new THREE.Color(isDark ? '#2b3340' : '#d5dee8'), 0.06);
+    techHalf.leftWallMat?.color.lerp(new THREE.Color(isDark ? '#222936' : '#e1e7f0'), 0.06);
+
+    hemiLight.color.lerp(new THREE.Color(isDark ? '#3a4b78' : '#ffffff'), 0.06);
+    hemiLight.groundColor.lerp(new THREE.Color(isDark ? '#0e1120' : '#cbb89d'), 0.06);
+    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, isDark ? 0.52 : 1.4, 0.06);
+
+    sunLight.color.lerp(new THREE.Color(isDark ? '#6699cc' : '#fff6e8'), 0.06);
+    sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, isDark ? 0.48 : 1.8, 0.06);
+
+    const targetDeskLight = deskLedOn ? (isDark ? 2.2 : 0.55) : 0;
+    techHalf.deskPointLight.intensity = THREE.MathUtils.lerp(techHalf.deskPointLight.intensity, targetDeskLight, 0.1);
+    if (techHalf.deskLedMat) {
+      techHalf.deskLedMat.emissiveIntensity = THREE.MathUtils.lerp(
+        techHalf.deskLedMat.emissiveIntensity,
+        deskLedOn ? (isDark ? 2.2 : 0.65) : 0.02,
+        0.1
+      );
+    }
+
+    const targetWritingLight = writingLampOn ? (isDark ? 2.4 : 0.65) : 0;
+    writingHalf.writingWarmLight.intensity = THREE.MathUtils.lerp(writingHalf.writingWarmLight.intensity, targetWritingLight, 0.1);
+    if (writingHalf.vShadeMat) {
+      writingHalf.vShadeMat.emissiveIntensity = THREE.MathUtils.lerp(
+        writingHalf.vShadeMat.emissiveIntensity,
+        writingLampOn ? (isDark ? 0.95 : 0.35) : 0.0,
+        0.1
+      );
+    }
+
+    const targetHoloLight = isHologramTalking
+      ? (isDark ? 3.2 : 1.6) + Math.sin(t * 11) * 0.7
+      : (isDark ? 1.8 : 0.5);
+    techHalf.holoLight.intensity = THREE.MathUtils.lerp(techHalf.holoLight.intensity, targetHoloLight, 0.14);
+
+    const targetHoloEmissive = isHologramTalking
+      ? 1.9 + Math.sin(t * 12) * 0.65
+      : 0.95;
+    techHalf.holoMat.emissiveIntensity = THREE.MathUtils.lerp(
+      techHalf.holoMat.emissiveIntensity,
+      targetHoloEmissive,
+      0.14
+    );
+
+    const targetSky = isDark ? nightSkyTex : daySkyTex;
+    if (writingHalf.skyMat.map !== targetSky) {
+      writingHalf.skyMat.map = targetSky;
+      writingHalf.skyMat.needsUpdate = true;
+    }
+
+    ledMaterials.forEach((m) => {
+      const targetInt = isDark ? m.userData.nightInt : m.userData.dayInt;
+      m.emissiveIntensity = THREE.MathUtils.lerp(m.emissiveIntensity, targetInt, 0.06);
+    });
+
+    if (bloomPass) {
+      bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, isDark ? 0.48 : 0.08, 0.06);
+    }
+
+    if (!isFreeExplore) {
+      const pose = computeScrollPose();
+      currentCamPos.lerp(pose.pos, 0.075);
+      currentLookAt.lerp(pose.look, 0.075);
+      camera.position.copy(currentCamPos);
+      camera.lookAt(currentLookAt);
+
+      dioramaRoot.rotation.y = THREE.MathUtils.lerp(dioramaRoot.rotation.y, targetParallax.x, 0.05);
+      dioramaRoot.rotation.x = THREE.MathUtils.lerp(dioramaRoot.rotation.x, targetParallax.y, 0.05);
+    } else {
+      dioramaRoot.rotation.y = THREE.MathUtils.lerp(dioramaRoot.rotation.y, 0, 0.08);
+      dioramaRoot.rotation.x = THREE.MathUtils.lerp(dioramaRoot.rotation.x, 0, 0.08);
+      controls.update();
+    }
+
+    const hTarget = !isFreeExplore ? HIGHLIGHT_TARGETS[activeSectionKey] : null;
+    if (hTarget) {
+      highlightRing.position.lerp(hTarget, 0.09);
+      const pulse = 1.0 + Math.sin(t * 3.2) * 0.07;
+      highlightRing.scale.setScalar(pulse);
+      highlightRingMat.opacity = THREE.MathUtils.lerp(highlightRingMat.opacity, isDark ? 0.46 : 0.34, 0.08);
+      highlightRingMat.color.lerp(new THREE.Color(isDark ? '#38e0ff' : '#6c3fd1'), 0.08);
+    } else {
+      highlightRingMat.opacity = THREE.MathUtils.lerp(highlightRingMat.opacity, 0, 0.1);
+    }
+
+    if (time - lastScreenDraw > 70) {
+      drawLiveScreens(t);
+      lastScreenDraw = time;
+    }
+
+    const talkPulse = isHologramTalking ? Math.sin(t * 9) * 0.05 : 0;
+    techHalf.holoFigure.position.y = 0.85 + Math.sin(t * 1.8) * 0.025 + Math.abs(talkPulse) * 0.3;
+    techHalf.holoHead.rotation.y = Math.sin(t * (isHologramTalking ? 3.2 : 0.9)) * 0.1;
+    techHalf.holoHead.rotation.x = isHologramTalking ? Math.sin(t * 7) * 0.06 : 0;
+    techHalf.holoHelpArm.rotation.x = -1.05 + Math.sin(t * (isHologramTalking ? 5.5 : 2.4)) * (isHologramTalking ? 0.18 : 0.08);
+    techHalf.holoNode.rotation.y = t * (isHologramTalking ? 2.6 : 1.2);
+    techHalf.holoNode.rotation.x = t * (isHologramTalking ? 1.8 : 0.8);
+    techHalf.holoMat.opacity =
+      (isHologramTalking ? 0.72 : (isDark ? 0.64 : 0.48)) +
+      Math.sin(t * (isHologramTalking ? 14 : 16)) * (isHologramTalking ? 0.09 : 0.025);
+
+    techHalf.upperBody.rotation.x = -0.15 + Math.sin(t * 2.1) * 0.015;
+    techHalf.headPivot.rotation.x = 0.08 + Math.sin(t * 3.8) * 0.02;
+    techHalf.rightArmPivot.rotation.y = Math.sin(t * 4.5) * 0.05;
+
+    techHalf.serverLeds.forEach((led) => {
+      const blink = Math.sin(t * 4.8 + led.userData.phase) > 0.1 ? (isDark ? 2.2 : 0.9) : 0.15;
+      led.material.emissiveIntensity = blink;
+    });
+
+    writingHalf.curtains.forEach((c) => {
+      c.pivot.rotation.z = 0.02 + Math.sin(t * 1.1 + c.offset) * 0.03;
+    });
+
+    techHalf.steamPuffs.forEach((puff) => {
+      const cycle = (t * 0.55 + puff.userData.phase) % 1;
+      puff.position.y = 0.12 + cycle * 0.14;
+      puff.scale.setScalar(0.65 + cycle * 0.85);
+      puff.material.opacity = (1 - cycle) * 0.32;
+    });
+
+    if (composer) {
+      try {
+        composer.render();
+      } catch {
+        composer = null;
+        renderer.render(scene, camera);
+      }
+    } else {
+      renderer.render(scene, camera);
+    }
+  });
+} catch (err) {
+  console.error('3D initialization error:', err);
+  hideLoadingOverlay();
+  plainView.classList.add('open');
 }
-window.addEventListener('resize', onResize);
-onResize();
-
-let lastScreenDraw = 0;
-let hasRenderedOnce = false;
-
-renderer.setAnimationLoop((time) => {
-  const t = time * 0.001;
-
-  scene.background.lerp(isDark ? darkBg : lightBg, 0.06);
-
-  techHalf.baseTrayMat.color.lerp(new THREE.Color(isDark ? '#141822' : '#cbd3de'), 0.06);
-  techHalf.leftFloorMat.color.lerp(new THREE.Color(isDark ? '#2b3340' : '#d5dee8'), 0.06);
-  techHalf.leftWallMat.color.lerp(new THREE.Color(isDark ? '#222936' : '#e1e7f0'), 0.06);
-
-  hemiLight.color.lerp(new THREE.Color(isDark ? '#3a4b78' : '#ffffff'), 0.06);
-  hemiLight.groundColor.lerp(new THREE.Color(isDark ? '#0e1120' : '#cbb89d'), 0.06);
-  hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, isDark ? 0.52 : 1.4, 0.06);
-
-  sunLight.color.lerp(new THREE.Color(isDark ? '#6699cc' : '#fff6e8'), 0.06);
-  sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, isDark ? 0.48 : 1.8, 0.06);
-
-  // Individual Clickable Lights (Desk LED & Vintage Lamp)
-  const targetDeskLight = deskLedOn ? (isDark ? 2.2 : 0.55) : 0;
-  techHalf.deskPointLight.intensity = THREE.MathUtils.lerp(techHalf.deskPointLight.intensity, targetDeskLight, 0.1);
-  techHalf.deskLedMat.emissiveIntensity = THREE.MathUtils.lerp(
-    techHalf.deskLedMat.emissiveIntensity,
-    deskLedOn ? (isDark ? 2.2 : 0.65) : 0.02,
-    0.1
-  );
-
-  const targetWritingLight = writingLampOn ? (isDark ? 2.4 : 0.65) : 0;
-  writingHalf.writingWarmLight.intensity = THREE.MathUtils.lerp(writingHalf.writingWarmLight.intensity, targetWritingLight, 0.1);
-  writingHalf.vShadeMat.emissiveIntensity = THREE.MathUtils.lerp(
-    writingHalf.vShadeMat.emissiveIntensity,
-    writingLampOn ? (isDark ? 0.95 : 0.35) : 0.0,
-    0.1
-  );
-
-  // Hologram glow & pulse while talking
-  const targetHoloLight = isHologramTalking
-    ? (isDark ? 3.2 : 1.6) + Math.sin(t * 11) * 0.7
-    : (isDark ? 1.8 : 0.5);
-  techHalf.holoLight.intensity = THREE.MathUtils.lerp(techHalf.holoLight.intensity, targetHoloLight, 0.14);
-
-  const targetHoloEmissive = isHologramTalking
-    ? 1.9 + Math.sin(t * 12) * 0.65
-    : 0.95;
-  techHalf.holoMat.emissiveIntensity = THREE.MathUtils.lerp(
-    techHalf.holoMat.emissiveIntensity,
-    targetHoloEmissive,
-    0.14
-  );
-
-  const targetSky = isDark ? nightSkyTex : daySkyTex;
-  if (writingHalf.skyMat.map !== targetSky) {
-    writingHalf.skyMat.map = targetSky;
-    writingHalf.skyMat.needsUpdate = true;
-  }
-
-  ledMaterials.forEach((m) => {
-    const targetInt = isDark ? m.userData.nightInt : m.userData.dayInt;
-    m.emissiveIntensity = THREE.MathUtils.lerp(m.emissiveIntensity, targetInt, 0.06);
-  });
-
-  if (bloomPass) {
-    bloomPass.strength = THREE.MathUtils.lerp(bloomPass.strength, isDark ? 0.48 : 0.08, 0.06);
-  }
-
-  if (!isFreeExplore) {
-    const pose = computeScrollPose();
-    currentCamPos.lerp(pose.pos, 0.075);
-    currentLookAt.lerp(pose.look, 0.075);
-    camera.position.copy(currentCamPos);
-    camera.lookAt(currentLookAt);
-
-    dioramaRoot.rotation.y = THREE.MathUtils.lerp(dioramaRoot.rotation.y, targetParallax.x, 0.05);
-    dioramaRoot.rotation.x = THREE.MathUtils.lerp(dioramaRoot.rotation.x, targetParallax.y, 0.05);
-  } else {
-    dioramaRoot.rotation.y = THREE.MathUtils.lerp(dioramaRoot.rotation.y, 0, 0.08);
-    dioramaRoot.rotation.x = THREE.MathUtils.lerp(dioramaRoot.rotation.x, 0, 0.08);
-    controls.update();
-  }
-
-  // Active Section Floor Highlight Ring
-  const hTarget = !isFreeExplore ? HIGHLIGHT_TARGETS[activeSectionKey] : null;
-  if (hTarget) {
-    highlightRing.position.lerp(hTarget, 0.09);
-    const pulse = 1.0 + Math.sin(t * 3.2) * 0.07;
-    highlightRing.scale.setScalar(pulse);
-    highlightRingMat.opacity = THREE.MathUtils.lerp(highlightRingMat.opacity, isDark ? 0.46 : 0.34, 0.08);
-    highlightRingMat.color.lerp(new THREE.Color(isDark ? '#38e0ff' : '#6c3fd1'), 0.08);
-  } else {
-    highlightRingMat.opacity = THREE.MathUtils.lerp(highlightRingMat.opacity, 0, 0.1);
-  }
-
-  if (time - lastScreenDraw > 70) {
-    drawLiveScreens(t);
-    lastScreenDraw = time;
-  }
-
-  const talkPulse = isHologramTalking ? Math.sin(t * 9) * 0.05 : 0;
-  techHalf.holoFigure.position.y = 0.85 + Math.sin(t * 1.8) * 0.025 + Math.abs(talkPulse) * 0.3;
-  techHalf.holoHead.rotation.y = Math.sin(t * (isHologramTalking ? 3.2 : 0.9)) * 0.1;
-  techHalf.holoHead.rotation.x = isHologramTalking ? Math.sin(t * 7) * 0.06 : 0;
-  techHalf.holoHelpArm.rotation.x = -1.05 + Math.sin(t * (isHologramTalking ? 5.5 : 2.4)) * (isHologramTalking ? 0.18 : 0.08);
-  techHalf.holoNode.rotation.y = t * (isHologramTalking ? 2.6 : 1.2);
-  techHalf.holoNode.rotation.x = t * (isHologramTalking ? 1.8 : 0.8);
-  techHalf.holoMat.opacity =
-    (isHologramTalking ? 0.72 : (isDark ? 0.64 : 0.48)) +
-    Math.sin(t * (isHologramTalking ? 14 : 16)) * (isHologramTalking ? 0.09 : 0.025);
-
-  techHalf.upperBody.rotation.x = -0.15 + Math.sin(t * 2.1) * 0.015;
-  techHalf.headPivot.rotation.x = 0.08 + Math.sin(t * 3.8) * 0.02;
-  techHalf.rightArmPivot.rotation.y = Math.sin(t * 4.5) * 0.05;
-
-  techHalf.serverLeds.forEach((led) => {
-    const blink = Math.sin(t * 4.8 + led.userData.phase) > 0.1 ? (isDark ? 2.2 : 0.9) : 0.15;
-    led.material.emissiveIntensity = blink;
-  });
-
-  writingHalf.curtains.forEach((c) => {
-    c.pivot.rotation.z = 0.02 + Math.sin(t * 1.1 + c.offset) * 0.03;
-  });
-
-  techHalf.steamPuffs.forEach((puff) => {
-    const cycle = (t * 0.55 + puff.userData.phase) % 1;
-    puff.position.y = 0.12 + cycle * 0.14;
-    puff.scale.setScalar(0.65 + cycle * 0.85);
-    puff.material.opacity = (1 - cycle) * 0.32;
-  });
-
-  if (composer) composer.render();
-  else renderer.render(scene, camera);
-
-  // Fade out loading screen cleanly after the first frame renders
-  if (!hasRenderedOnce) {
-    hasRenderedOnce = true;
-    loadingOverlay.classList.add('fade-out');
-    setTimeout(() => { loadingOverlay.style.display = 'none'; }, 550);
-  }
-});
