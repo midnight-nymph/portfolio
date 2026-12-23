@@ -20,7 +20,7 @@ export function initAudioControls(musicToggle, rainToggle, volumeInput) {
   let stepIdx = 0;
 
   function applyGain() {
-    if (!masterGain || !audioCtx) return;
+    if (!masterGain || !audioCtx || !volumeInput) return;
     const baseVol = parseFloat(volumeInput.value);
     const target = isDucked ? baseVol * 0.22 : baseVol;
     masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.12);
@@ -134,41 +134,47 @@ export function initAudioControls(musicToggle, rainToggle, volumeInput) {
     rainSource.start();
   }
 
-  musicToggle.addEventListener('click', async () => {
-    ensureAudio();
-    if (audioCtx.state === 'suspended') await audioCtx.resume();
-    musicPlaying = !musicPlaying;
-    if (musicPlaying) {
-      musicToggle.textContent = '⏸ Lo-Fi';
-      musicToggle.classList.add('pill-active');
-      musicToggle.setAttribute('aria-pressed', 'true');
-      tick();
-      stepTimer = setInterval(tick, 415);
-    } else {
-      musicToggle.textContent = '🎵 Lo-Fi';
-      musicToggle.classList.remove('pill-active');
-      musicToggle.setAttribute('aria-pressed', 'false');
-      clearInterval(stepTimer);
-    }
-  });
+  if (musicToggle) {
+    musicToggle.addEventListener('click', async () => {
+      ensureAudio();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      musicPlaying = !musicPlaying;
+      if (musicPlaying) {
+        musicToggle.textContent = '⏸ Lo-Fi';
+        musicToggle.classList.add('pill-active');
+        musicToggle.setAttribute('aria-pressed', 'true');
+        tick();
+        stepTimer = setInterval(tick, 415);
+      } else {
+        musicToggle.textContent = '🎵 Lo-Fi';
+        musicToggle.classList.remove('pill-active');
+        musicToggle.setAttribute('aria-pressed', 'false');
+        clearInterval(stepTimer);
+      }
+    });
+  }
 
-  rainToggle.addEventListener('click', async () => {
-    ensureAudio();
-    if (audioCtx.state === 'suspended') await audioCtx.resume();
-    startRainBuffer();
-    rainPlaying = !rainPlaying;
-    if (rainPlaying) {
-      rainToggle.classList.add('pill-active');
-      rainToggle.setAttribute('aria-pressed', 'true');
-      rainGain.gain.setTargetAtTime(0.45, audioCtx.currentTime, 0.25);
-    } else {
-      rainToggle.classList.remove('pill-active');
-      rainToggle.setAttribute('aria-pressed', 'false');
-      rainGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.2);
-    }
-  });
+  if (rainToggle) {
+    rainToggle.addEventListener('click', async () => {
+      ensureAudio();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      startRainBuffer();
+      rainPlaying = !rainPlaying;
+      if (rainPlaying) {
+        rainToggle.classList.add('pill-active');
+        rainToggle.setAttribute('aria-pressed', 'true');
+        rainGain.gain.setTargetAtTime(0.45, audioCtx.currentTime, 0.25);
+      } else {
+        rainToggle.classList.remove('pill-active');
+        rainToggle.setAttribute('aria-pressed', 'false');
+        rainGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.2);
+      }
+    });
+  }
 
-  volumeInput.addEventListener('input', applyGain);
+  if (volumeInput) {
+    volumeInput.addEventListener('input', applyGain);
+  }
 
   return {
     setDucking(active) {
