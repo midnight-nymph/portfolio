@@ -1,4 +1,4 @@
-// Original Web Audio API lo-fi music generator (starts ONLY on user click)
+// Original Web Audio API lo-fi music + synthesized rain ambience (starts ONLY on user click)
 const CHORD_PROG = [
   [174.61, 220.00, 261.63, 329.63], // Fmaj7
   [164.81, 196.00, 246.94, 293.66], // Em7
@@ -6,25 +6,41 @@ const CHORD_PROG = [
   [130.81, 196.00, 246.94, 329.63]  // Cmaj7
 ];
 
-export function initMusicControls(musicToggle, musicVolume) {
+export function initAudioControls(musicToggle, rainToggle, volumeInput) {
   let audioCtx = null;
   let masterGain = null;
   let filterIn = null;
+  let rainGain = null;
+  let rainSource = null;
+
   let musicPlaying = false;
+  let rainPlaying = false;
+  let isDucked = false;
   let stepTimer = null;
   let stepIdx = 0;
+
+  function applyGain() {
+    if (!masterGain || !audioCtx) return;
+    const baseVol = parseFloat(volumeInput.value);
+    const target = isDucked ? baseVol * 0.22 : baseVol;
+    masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.12);
+  }
 
   function ensureAudio() {
     if (audioCtx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = parseFloat(musicVolume.value);
     filterIn = audioCtx.createBiquadFilter();
     filterIn.type = 'lowpass';
     filterIn.frequency.value = 1150;
     filterIn.connect(masterGain);
     masterGain.connect(audioCtx.destination);
+
+    rainGain = audioCtx.createGain();
+    rainGain.gain.value = 0;
+    rainGain.connect(masterGain);
+    applyGain();
   }
 
   function playChord(freqs, dur) {
@@ -89,25 +105,75 @@ export function initMusicControls(musicToggle, musicVolume) {
     stepIdx++;
   }
 
+  function startRainBuffer() {
+    if (rainSource) return;
+    const sr = audioCtx.sampleRate;
+    const len = sr * 3;
+    const buf = audioCtx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + white * 0.099;
+      b1 = 0.96300 * b1 + white * 0.296;
+      b2 = 0.57000 * b2 + white * 1.052;
+      const crackle = Math.random() < 0.0008 ? (Math.random() - 0.5) * 0.35 : 0;
+      data[i] = (b0 + b1 + b2 + white * 0.18) * 0.06 + crackle;
+    }
+
+    rainSource = audioCtx.createBufferSource();
+    rainSource.buffer = buf;
+    rainSource.loop = true;
+
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1800;
+
+    rainSource.connect(lp);
+    lp.connect(rainGain);
+    rainSource.start();
+  }
+
   musicToggle.addEventListener('click', async () => {
     ensureAudio();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     musicPlaying = !musicPlaying;
     if (musicPlaying) {
-      musicToggle.textContent = '⏸ Pause Lo-Fi';
+      musicToggle.textContent = '⏸ Lo-Fi';
+      musicToggle.classList.add('pill-active');
       musicToggle.setAttribute('aria-pressed', 'true');
       tick();
       stepTimer = setInterval(tick, 415);
     } else {
-      musicToggle.textContent = '🎵 Play Lo-Fi';
+      musicToggle.textContent = '🎵 Lo-Fi';
+      musicToggle.classList.remove('pill-active');
       musicToggle.setAttribute('aria-pressed', 'false');
       clearInterval(stepTimer);
     }
   });
 
-  musicVolume.addEventListener('input', () => {
-    if (masterGain && audioCtx) {
-      masterGain.gain.setTargetAtTime(parseFloat(musicVolume.value), audioCtx.currentTime, 0.04);
+  rainToggle.addEventListener('click', async () => {
+    ensureAudio();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    startRainBuffer();
+    rainPlaying = !rainPlaying;
+    if (rainPlaying) {
+      rainToggle.classList.add('pill-active');
+      rainToggle.setAttribute('aria-pressed', 'true');
+      rainGain.gain.setTargetAtTime(0.45, audioCtx.currentTime, 0.25);
+    } else {
+      rainToggle.classList.remove('pill-active');
+      rainToggle.setAttribute('aria-pressed', 'false');
+      rainGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.2);
     }
   });
+
+  volumeInput.addEventListener('input', applyGain);
+
+  return {
+    setDucking(active) {
+      isDucked = active;
+      applyGain();
+    }
+  };
 }
